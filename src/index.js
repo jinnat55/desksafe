@@ -1,0 +1,91 @@
+// Forge entry points: Rovo actions (also exposed through rovo:mcp) and the panel resolver.
+import Resolver from '@forge/resolver';
+import { makePort } from './lib/jiraPort.js';
+import {
+  SafeWriteError,
+  writeInternalNote,
+  updateFields,
+  saveDraftReply,
+  readRequestForm,
+  approveDraft,
+  discardDraft,
+  AUDIT_PROPERTY,
+  DRAFT_PROPERTY,
+} from './lib/safeWrite.js';
+
+const cloudIdOf = (context) => context?.cloudId || context?.installContext?.split('/')?.pop();
+
+// Turn a thrown SafeWriteError into a plain result the agent can read and relay.
+function wrap(fn) {
+  return async (payload, context) => {
+    try {
+      return await fn(payload || {}, context);
+    } catch (e) {
+      if (e instanceof SafeWriteError) {
+        return { ok: false, code: e.code, message: e.message, ...(e.detail ? { detail: e.detail } : {}) };
+      }
+      return { ok: false, code: 'UNEXPECTED', message: String(e.message || e) };
+    }
+  };
+}
+
+export const readRequestFormAction = wrap((p, ctx) => readRequestForm(makePort('app', cloudIdOf(ctx)), p));
+
+export const writeInternalNoteAction = wrap((p, ctx) =>
+  writeInternalNote(makePort('app', cloudIdOf(ctx)), { ...p, actor: 'DeskSafe agent' }),
+);
+
+export const updateRequestFieldsAction = wrap((p, ctx) => {
+  let fields = p.fields;
+  if (typeof fields === 'string') {
+    try {
+      fields = JSON.parse(fields);
+    } catch (_) {
+      throw new SafeWriteError('BAD_FIELDS_JSON', 'fields must be a JSON object such as {"priority":{"name":"High"}}.');
+    }
+  }
+  return updateFields(makePort('app', cloudIdOf(ctx)), { issueKey: p.issueKey, fields, actor: 'DeskSafe agent' });
+});
+
+export const draftCustomerReplyAction = wrap((p, ctx) =>
+  saveDraftReply(makePort('app', cloudIdOf(ctx)), { ...p, actor: 'DeskSafe agent' }),
+);
+
+// ---- Panel resolver (runs as the signed-in agent for approvals) ----
+const resolver = new Resolver();
+
+resolver.define('getState', async ({ payload, context }) => {
+  const key = payload.issueKey;
+  const port = makePort('user', cloudIdOf(context));
+  const [audit, draft] = await Promise.all([
+    port.getProperty(key, AUDIT_PROPERTY).catch(() => null),
+    port.getProperty(key, DRAFT_PROPERTY).catch(() => null),
+  ]);
+  return { audit: audit?.entries ?? [], draft };
+});
+
+resolver.define('approveDraft', async ({ payload, context }) => {
+  const actor = context?.accountId || 'unknown';
+  try {
+    return await approveDraft(makePort('user', cloudIdOf(context)), {
+      issueKey: payload.issueKey,
+      editedText: payload.editedText,
+      actor,
+    });
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+});
+
+resolver.define('discardDraft', async ({ payload, context }) => {
+  try {
+    return await discardDraft(makePort('user', cloudIdOf(context)), {
+      issueKey: payload.issueKey,
+      actor: context?.accountId || 'unknown',
+    });
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+});
+
+export const panelHandler = resolver.getDefinitions();

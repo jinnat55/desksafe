@@ -1,0 +1,15 @@
+{
+  "name": "desksafe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "DeskSafe: fail-closed write layer for Rovo agents in Jira Service Management (Codegeist 2026).",
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "ui:build": "cd static/panel && npm install && npm run build"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/resolver": "^1.6.0"
+  }
+}

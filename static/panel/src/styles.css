@@ -10,7 +10,7 @@
   --bad: #ff7b7b;
   --info: #6aa8ff;
   --accent: #4c8dff;
-  font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-family: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }

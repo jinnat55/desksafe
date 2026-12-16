@@ -106,3 +106,24 @@ test('a leaked note is removed and its idempotency slot is released for a retry'
   const ok = await writeInternalNote(p, { issueKey: 'HELP-1', text: 'Secret' });
   assert.equal(ok.ok, true);
 });
+
+test('guard normalises zero-width characters and warns on spaced issue keys', () => {
+  const hidden = scanReply('See ENG-4​02 for details', { issueKey: 'HELP-7' });
+  assert.ok(hidden.findings.some((f) => f.type === 'other_project_issue_key'));
+  const spaced = scanReply('Tracked in ENG 402', { issueKey: 'HELP-7' });
+  assert.ok(spaced.findings.some((f) => f.type === 'possible_issue_key' && f.severity === 'warn'));
+  assert.equal(scanReply('You got HTTP 500 earlier', { issueKey: 'HELP-7' }).findings.length, 0);
+});
+
+test('approve marks the draft sending, and restores pending if Jira fails', async () => {
+  const p = port();
+  await saveDraftReply(p, { issueKey: 'HELP-7', text: 'All fixed.', actor: 'agent' });
+  const orig = p.addComment;
+  p.addComment = async () => { throw new Error('jira down'); };
+  await assert.rejects(approveDraft(p, { issueKey: 'HELP-7', actor: 'human' }), /jira down/);
+  assert.equal(p.props.get('desksafe.draft').status, 'pending');
+  p.addComment = orig;
+  await approveDraft(p, { issueKey: 'HELP-7', actor: 'human' });
+  await assert.rejects(approveDraft(p, { issueKey: 'HELP-7', actor: 'human' }), (e) => e.code === 'NO_PENDING_DRAFT');
+  assert.equal(p.comments.size, 1);
+});

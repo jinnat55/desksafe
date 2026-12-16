@@ -1,3 +1,9 @@
 node_modules/
 static/panel/node_modules/
 .forge/
+
+AGENTS.md
+PROGRESS.md
+LEARNINGS.md
+FACTS.md
+council/

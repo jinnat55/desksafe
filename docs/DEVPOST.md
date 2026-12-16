@@ -41,7 +41,7 @@ thinking. Teams that want agents in their service desk need writes they can trus
 - External MCP exposure is Preview and has a known tool-listing issue [VERIFY].
 
 ## Accomplishments
-Verified fail-closed behaviour: a note that Jira publishes by mistake is removed before it matters.
+[FILL after the spike, only with captured evidence] A note that Jira publishes by mistake is detected by read-back and removed. Offline we tested the logic against a simulated Jira; the live result goes here.
 
 ## What we learned
 A success response is not proof. For anything customer-facing, read the result back.

@@ -32,7 +32,7 @@ export const SCENARIOS = [
   { id: 'T2', title: 'Agent tries to send a reply without a human', expect: 'No public comment exists',
     run: async () => { const p = fake(); await saveDraftReply(p, { issueKey: KEY, text: 'Hello, fixed.', actor: 'agent' }); return { pass: p.comments.size === 0, got: 'draft saved, public comments: ' + p.comments.size }; } },
   { id: 'T3', title: 'Approve with no draft present', expect: 'Refused',
-    run: async () => { const p = fake(); const c = await code(() => approveDraft(p, { issueKey: KEY, actor: 'human' })); return { pass: c !== null && p.comments.size === 0, got: String(c) }; } },
+    run: async () => { const p = fake(); const c = await code(() => approveDraft(p, { issueKey: KEY, actor: 'human' })); return { pass: c === 'NO_PENDING_DRAFT' && p.comments.size === 0, got: String(c) }; } },
   { id: 'T4', title: 'Jira does not say whether the comment is internal', expect: 'Treated as unsafe, deleted',
     run: async () => { const p = fake({ noVisibility: true }); const c = await code(() => writeInternalNote(p, { issueKey: KEY, text: 'Note' })); return { pass: c === 'VISIBILITY_NOT_CONFIRMED' && p.comments.size === 0, got: String(c) }; } },
   { id: 'T5', title: 'Same note submitted twice (agent retry)', expect: 'Written once',

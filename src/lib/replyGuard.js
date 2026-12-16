@@ -14,7 +14,8 @@ export function scanReply(text, { issueKey } = {}) {
   const projectKey = String(issueKey || '').split('-')[0];
   const findings = [];
   const add = (type, severity, match, why) => findings.push({ type, severity, match: mask(match), why });
-  const t = String(text ?? '');
+  // Normalise first: remove zero-width characters so "EN\u200bG-402" cannot hide from the rules.
+  const t = String(text ?? '').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '');
 
   for (const m of t.matchAll(/https?:\/\/[^\s)<>"']*\.atlassian\.net[^\s)<>"']*/gi)) {
     if (/\/servicedesk\/customer\//i.test(m[0])) continue; // customer portal links are fine
@@ -23,6 +24,10 @@ export function scanReply(text, { issueKey } = {}) {
   for (const m of t.matchAll(/\b([A-Z][A-Z0-9_]{1,9})-(\d{1,7})\b/g)) {
     if (m[1] === projectKey || SAFE_KEY_LIKE.has(m[1])) continue;
     add('other_project_issue_key', 'block', m[0], 'Issue key from another project, possibly an internal ticket.');
+  }
+  for (const m of t.matchAll(/\b([A-Z][A-Z0-9]{1,9})[ _](\d{2,7})\b/g)) {
+    if (m[1] === projectKey || SAFE_KEY_LIKE.has(m[1]) || /^(HTTP|ERROR|CODE|PORT|STEP|PAGE|COVID|TLS|SSL|VERSION|RELEASE|BUILD)$/.test(m[1])) continue;
+    add('possible_issue_key', 'warn', m[0], 'Looks like an issue key written with a space; check it is not an internal ticket.');
   }
   const secrets = [
     [/AKIA[0-9A-Z]{16}/g, 'AWS access key'],

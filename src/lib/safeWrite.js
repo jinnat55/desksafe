@@ -263,8 +263,20 @@ export async function approveDraft(port, { issueKey, editedText, actor, acknowle
   if (scan.needsConfirm && !acknowledge) {
     throw new SafeWriteError('GUARD_WARN', 'Please confirm the highlighted items are meant for the customer.', { findings: scan.findings });
   }
-  const created = await port.addComment(key, textToAdf(text), { internal: false });
-  if (!created || !created.id) throw new SafeWriteError('NO_COMMENT_ID', 'Jira did not confirm the reply.');
+  // Mark the draft as sending first, so a double click cannot send twice. Not a true lock (Jira properties
+  // have no compare-and-set), but it closes the common case. On failure the draft goes back to pending.
+  await port.setProperty(key, DRAFT_PROPERTY, { ...draft, status: 'sending' });
+  let created;
+  try {
+    created = await port.addComment(key, textToAdf(text), { internal: false });
+  } catch (e) {
+    await port.setProperty(key, DRAFT_PROPERTY, { ...draft, status: 'pending' });
+    throw e;
+  }
+  if (!created || !created.id) {
+    await port.setProperty(key, DRAFT_PROPERTY, { ...draft, status: 'pending' });
+    throw new SafeWriteError('NO_COMMENT_ID', 'Jira did not confirm the reply.');
+  }
   await port.setProperty(key, DRAFT_PROPERTY, { ...draft, status: 'sent', sentBy: actor, sentAt: new Date().toISOString() });
   await safeAudit(port, key, { action: 'public_reply_sent', actor, ok: true, commentId: created.id, approvedBy: actor });
   return { ok: true, commentId: created.id, visibility: 'public' };

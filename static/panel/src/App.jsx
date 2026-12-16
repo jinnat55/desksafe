@@ -206,9 +206,9 @@ export default function App() {
       <section className="card">
         <div className="card-head">
           <h3>Safety Check</h3>
-          <span className="chip mute">simulated</span>
+          <span className="chip warn">simulated: fake Jira</span>
         </div>
-        <p className="hint">Replays 8 attacks against DeskSafe's own code with a fake in-memory Jira. No customer data is touched.</p>
+        <p className="hint">Replays 8 attacks against DeskSafe's own code with a fake in-memory Jira, so it shows what DeskSafe's rules do, not what your Jira does. No customer data is touched.</p>
         <div className="row">
           <button className="btn ghost" disabled={busy} onClick={() => runTool('safetyCheck', setCheck)}>Run 8 attack tests</button>
         </div>

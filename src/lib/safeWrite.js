@@ -10,11 +10,16 @@
 //     from the issue panel.
 //  4. Every write is appended to an audit log stored on the issue.
 
+import { createHash } from 'node:crypto';
 import { textToAdf } from './adf.js';
+import { AUDIT_PROPERTY, appendAudit } from './audit.js';
+import { scanReply } from './replyGuard.js';
 
-export const AUDIT_PROPERTY = 'desksafe.audit';
+export { AUDIT_PROPERTY };
+
+export const IDEM_PROPERTY = 'desksafe.idem';
+const IDEM_WINDOW_MS = 10 * 60 * 1000;
 export const DRAFT_PROPERTY = 'desksafe.draft';
-const AUDIT_MAX = 40;
 const NOTE_MAX_CHARS = 20000;
 
 export class SafeWriteError extends Error {
@@ -55,14 +60,6 @@ export function isInternal(comment) {
   return null;
 }
 
-export async function appendAudit(port, issueKey, entry) {
-  const existing = (await port.getProperty(issueKey, AUDIT_PROPERTY)) || { entries: [] };
-  const entries = Array.isArray(existing.entries) ? existing.entries : [];
-  entries.push({ ts: new Date().toISOString(), ...entry });
-  while (entries.length > AUDIT_MAX) entries.shift();
-  await port.setProperty(issueKey, AUDIT_PROPERTY, { entries });
-}
-
 async function safeAudit(port, issueKey, entry) {
   try {
     await appendAudit(port, issueKey, entry);
@@ -73,14 +70,54 @@ async function safeAudit(port, issueKey, entry) {
   return {};
 }
 
-// --- 1. Internal note (fail-closed) -------------------------------------------------------
+// --- 1. Internal note (fail-closed, idempotent) ---------------------------------------------
+// Honest limit: the note is created first and verified second. If the platform wrongly publishes it,
+// DeskSafe removes it within seconds, but it cannot recall a notification that already went out.
+// docs/SPIKE.md test 2 measures which API path honours "internal" at creation time.
+function idemKey(issueKey, text) {
+  return createHash('sha256').update(issueKey + '\n' + text.trim()).digest('hex').slice(0, 24);
+}
+
+async function loadIdem(port, key) {
+  const now = Date.now();
+  const raw = (await port.getProperty(key, IDEM_PROPERTY)) || {};
+  return Object.fromEntries(Object.entries(raw).filter(([, v]) => v && now - v.t < IDEM_WINDOW_MS));
+}
+
+async function saveIdem(port, key, map) {
+  const newest = Object.entries(map).sort((a, b) => b[1].t - a[1].t).slice(0, 20);
+  try {
+    await port.setProperty(key, IDEM_PROPERTY, Object.fromEntries(newest));
+  } catch (_) {
+    /* best effort */
+  }
+}
+
 export async function writeInternalNote(port, { issueKey, text, actor = 'agent' }) {
   const key = assertIssueKey(issueKey);
   assertText(text, 'Note');
 
+  const ik = idemKey(key, text);
+  const idem = await loadIdem(port, key);
+  if (idem[ik]) {
+    if (idem[ik].status === 'done') {
+      return { ok: true, issueKey: key, commentId: idem[ik].commentId, visibility: 'internal', verified: true, duplicate: true };
+    }
+    throw new SafeWriteError(
+      'DUPLICATE_IN_FLIGHT',
+      'The same note was started a moment ago and its result is unknown. Open the request and check before retrying; DeskSafe does not retry blindly.',
+    );
+  }
+  idem[ik] = { status: 'inflight', t: Date.now() };
+  await saveIdem(port, key, idem);
+
   const created = await port.addComment(key, textToAdf(text), { internal: true });
   const commentId = created && created.id;
-  if (!commentId) throw new SafeWriteError('NO_COMMENT_ID', 'Jira did not return a comment id; nothing was confirmed.');
+  if (!commentId) {
+    delete idem[ik];
+    await saveIdem(port, key, idem);
+    throw new SafeWriteError('NO_COMMENT_ID', 'Jira did not return a comment id; nothing was confirmed.');
+  }
 
   let verdict = null;
   let readBackError = null;
@@ -92,7 +129,7 @@ export async function writeInternalNote(port, { issueKey, text, actor = 'agent' 
   }
 
   if (verdict !== true) {
-    // Fail closed: remove the comment so nothing can reach the customer.
+    // Fail closed: remove the comment so nothing stays visible to the customer.
     let removed = false;
     try {
       await port.deleteComment(key, commentId);
@@ -100,6 +137,8 @@ export async function writeInternalNote(port, { issueKey, text, actor = 'agent' 
     } catch (_) {
       removed = false;
     }
+    delete idem[ik];
+    await saveIdem(port, key, idem);
     await safeAudit(port, key, {
       action: 'internal_note',
       actor,
@@ -111,12 +150,14 @@ export async function writeInternalNote(port, { issueKey, text, actor = 'agent' 
     throw new SafeWriteError(
       'VISIBILITY_NOT_CONFIRMED',
       removed
-        ? 'Could not confirm the note is internal, so it was removed. Nothing was shown to the customer.'
+        ? 'Could not confirm the note is internal, so it was removed. If Jira already sent a notification, that email cannot be recalled.'
         : 'Could not confirm the note is internal and it could NOT be removed. Open the request now and delete comment ' + commentId + '.',
       { commentId, verdict, readBackError, removed },
     );
   }
 
+  idem[ik] = { status: 'done', commentId, t: Date.now() };
+  await saveIdem(port, key, idem);
   const audit = await safeAudit(port, key, { action: 'internal_note', actor, ok: true, commentId });
   return { ok: true, issueKey: key, commentId, visibility: 'internal', verified: true, ...audit };
 }
@@ -192,7 +233,8 @@ export function sameValue(wanted, got) {
 export async function saveDraftReply(port, { issueKey, text, actor = 'agent' }) {
   const key = assertIssueKey(issueKey);
   assertText(text, 'Draft');
-  const draft = { text, actor, createdAt: new Date().toISOString(), status: 'pending' };
+  const scan = scanReply(text, { issueKey: key });
+  const draft = { text, actor, createdAt: new Date().toISOString(), status: 'pending', findings: scan.findings };
   await port.setProperty(key, DRAFT_PROPERTY, draft);
   const audit = await safeAudit(port, key, { action: 'draft_reply', actor, ok: true });
   return {
@@ -200,18 +242,27 @@ export async function saveDraftReply(port, { issueKey, text, actor = 'agent' }) 
     issueKey: key,
     status: 'pending_human_approval',
     note: 'Saved as a draft. It has NOT been sent. A support agent must approve it in the DeskSafe panel.',
+    guard: scan.blocked ? 'blocked_until_edited' : scan.needsConfirm ? 'needs_confirmation' : 'clean',
+    findings: scan.findings,
     ...audit,
   };
 }
 
 // --- 4. Human approval -> public reply (called from the UI, as the signed-in user) ----------
-export async function approveDraft(port, { issueKey, editedText, actor }) {
+export async function approveDraft(port, { issueKey, editedText, actor, acknowledge = false }) {
   const key = assertIssueKey(issueKey);
   const draft = await port.getProperty(key, DRAFT_PROPERTY);
   if (!draft || draft.status !== 'pending') {
     throw new SafeWriteError('NO_PENDING_DRAFT', 'There is no pending draft to send.');
   }
   const text = assertText(editedText ?? draft.text, 'Reply');
+  const scan = scanReply(text, { issueKey: key });
+  if (scan.blocked) {
+    throw new SafeWriteError('GUARD_BLOCKED', 'The reply contains content that must not reach a customer. Edit it and try again.', { findings: scan.findings });
+  }
+  if (scan.needsConfirm && !acknowledge) {
+    throw new SafeWriteError('GUARD_WARN', 'Please confirm the highlighted items are meant for the customer.', { findings: scan.findings });
+  }
   const created = await port.addComment(key, textToAdf(text), { internal: false });
   if (!created || !created.id) throw new SafeWriteError('NO_COMMENT_ID', 'Jira did not confirm the reply.');
   await port.setProperty(key, DRAFT_PROPERTY, { ...draft, status: 'sent', sentBy: actor, sentAt: new Date().toISOString() });

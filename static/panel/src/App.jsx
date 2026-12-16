@@ -53,6 +53,8 @@ export default function App() {
   const [state, setState] = useState(null);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
+  const [findings, setFindings] = useState([]);
+  const [ack, setAck] = useState(false);
   const [msg, setMsg] = useState(null);
 
   const load = useCallback(async (key) => {
@@ -73,9 +75,16 @@ export default function App() {
     setBusy(true);
     setMsg(null);
     try {
-      const r = await call(name, { issueKey, editedText: text });
-      if (r.ok === false) setMsg({ kind: 'error', text: r.message });
-      else setMsg({ kind: 'ok', text: name === 'approveDraft' ? 'Reply sent to the customer.' : 'Draft discarded.' });
+      const r = await call(name, { issueKey, editedText: text, acknowledge: ack });
+      if (r.ok === false) {
+        setFindings(r.findings || []);
+        setMsg({ kind: 'error', text: r.message });
+      }
+      else {
+        setFindings([]);
+        setAck(false);
+        setMsg({ kind: 'ok', text: name === 'approveDraft' ? 'Reply sent to the customer.' : 'Draft discarded.' });
+      }
       await load(issueKey);
     } catch (e) {
       setMsg({ kind: 'error', text: String(e.message || e) });
@@ -114,6 +123,20 @@ export default function App() {
         {pending ? (
           <>
             <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} aria-label="Draft reply" />
+            {findings.length > 0 && (
+              <ul className="findings" aria-label="Reply Guard findings">
+                {findings.map((f, i) => (
+                  <li key={i} className={f.severity}>
+                    <strong>{f.severity === 'block' ? 'Blocked' : 'Check'}:</strong> {f.why} <code>{f.match}</code>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {findings.some((f) => f.severity === 'warn') && !findings.some((f) => f.severity === 'block') && (
+              <label className="ack">
+                <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} /> These details are meant for the customer
+              </label>
+            )}
             <div className="row">
               <button className="btn primary" disabled={busy || !text.trim()} onClick={() => act('approveDraft')}>
                 Approve and send

@@ -71,9 +71,10 @@ resolver.define('approveDraft', async ({ payload, context }) => {
       issueKey: payload.issueKey,
       editedText: payload.editedText,
       actor,
+      acknowledge: payload.acknowledge === true,
     });
   } catch (e) {
-    return { ok: false, message: e.message };
+    return { ok: false, message: e.message, code: e.code, findings: e.detail?.findings };
   }
 });
 

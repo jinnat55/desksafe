@@ -69,3 +69,10 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .ev.bad .dot { color: var(--bad); background: rgba(255, 123, 123, 0.14); }
 .ev-title { font-size: 14px; font-weight: 600; }
 .ev-sub { font-size: 12.5px; color: var(--mute); margin-top: 2px; }
+
+.findings { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.findings li { padding: 8px 10px; border-radius: 10px; font-size: 13px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.12); }
+.findings li.block { border-color: rgba(255,99,99,.6); background: rgba(255,99,99,.1); }
+.findings li.warn { border-color: rgba(255,196,77,.6); background: rgba(255,196,77,.08); }
+.findings code { margin-left: 6px; opacity: .85; }
+.ack { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; }

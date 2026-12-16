@@ -44,7 +44,7 @@ Record each result as PASS / FAIL + one line in `docs/SPIKE_RESULTS.md`, then pa
 - The 11-required-field form: let native Rovo try to raise the request (it should give up) and let our
   agent triage the same request after it is created from the portal.
 - Check the Rovo credit usage in Insights > Platform usage after a run (remote credit cost is undocumented).
-- Run `forge lint` and fix every warning. Add the `app.rovo` metadata (structure: see the manifest reference).
+- 
 
 ## Decision gate
 - Tests 1 to 3 PASS: continue as planned.

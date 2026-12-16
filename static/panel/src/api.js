@@ -1,6 +1,6 @@
 // Bridge to the Forge resolver. When the page is opened outside Jira (?preview=1) it uses demo data so
 // the design can be reviewed and screenshotted without a site.
-const preview = new URLSearchParams(window.location.search).has('preview');
+const preview = Boolean(import.meta.env.VITE_PREVIEW) || new URLSearchParams(window.location.search).has('preview');
 
 const now = Date.now();
 const mins = (m) => new Date(now - m * 60000).toISOString();

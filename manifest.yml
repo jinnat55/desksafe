@@ -174,5 +174,12 @@ app:
   runtime:
     name: nodejs22.x
   id: ari:cloud:ecosystem::app/REPLACE_WITH_forge_register_ID
-  # SPIKE: from 5 Jan 2027 apps with rovo:skill / rovo:mcp must define `app.rovo` metadata.
-  # Copy the exact structure from the Forge manifest reference (`app` section) after `forge lint`.
+  # Required when the manifest has rovo:skill or rovo:mcp (Forge manifest reference, app.rovo).
+  # Limits: tag max 8 chars, description max 100 chars, keywords combined max 50 chars.
+  rovo:
+    tag: desksafe
+    description: Verified internal notes, draft-only replies and leak checks for Jira Service Management.
+    keywords:
+      - jsm
+      - safety
+      - audit

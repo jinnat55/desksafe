@@ -1,17 +1,32 @@
 # DeskSafe
 
-Fail-closed write layer for Rovo agents in Jira Service Management. Codegeist 2026 entry.
+A safety layer for Rovo agents in Jira Service Management: internal notes are verified internal, customer replies
+need a human, and nothing leaves without a check. Codegeist 2026 entry (Business Teams, bonus: Best Agents).
 
-## Status (15 Dec 2026)
-- Written offline. **Never deployed**: Forge CLI and a site were not available.
-- Verified here: logic tests (`npm test`, 11 pass) and the panel UI build (`npm run ui:build`).
-- Not verified: everything that talks to Jira, Rovo, the Forms API and MCP. See `docs/SPIKE.md`.
+## Status (16 Dec 2026)
+- Logic is tested offline: `npm test` runs 24 tests. The panel builds with `cd static/panel && npm run build`.
+- **Not yet verified on a real site**: everything that talks to Jira, Rovo, Forms API and MCP. Run `docs/SPIKE.md`
+  (Codespaces ready: `.devcontainer`) and `node scripts/probe.mjs HELP-1`.
+
+## What it does
+- Fail-closed internal notes: write, read back, delete and error if not confirmed internal. Idempotent (no duplicate on retry).
+- Field updates: editable check, write, read back, before/after diff.
+- Agents can only draft replies. A human approves in the panel, as themselves.
+- Reply Guard: blocks drafts with other-project issue keys, internal links, secrets, internal markers; warns on emails and private IPs.
+- Leak Scan (read-only): flags existing public comments that look like leaks.
+- Hash-chained audit log (HMAC-signed if `DESKSAFE_AUDIT_KEY` is set). Tamper-evident, not tamper-proof.
+- Safety Check: replays 8 attacks against the real code with a fake in-memory Jira.
+
+## Limits (we state these everywhere)
+- DeskSafe protects writes that go through its own tools. Another app or tool can bypass it.
+- A leaked comment is removed within seconds, but an email Jira already sent cannot be recalled.
+- Rules catch common patterns, not every possible leak. "No findings" is not proof.
 
 ## Layout
-- `manifest.yml` agent, skill, 4 actions, MCP server, issue panel
-- `src/lib/safeWrite.js` the safety logic (tested)
-- `src/lib/jiraPort.js` Forge API calls (to be verified in the spike)
+- `manifest.yml` agent, skill, 5 actions, MCP server, issue panel
+- `src/lib/safeWrite.js`, `audit.js`, `replyGuard.js`, `leakScan.js`, `safetyCheck.js` tested logic
+- `src/lib/jiraPort.js` Forge API calls (verified in the spike)
 - `src/index.js` action handlers and panel resolver
 - `skills/jsm-safe-triage/SKILL.md` the reusable skill
-- `static/panel` Custom UI panel (open `dist/index.html?preview=1` to see it with demo data)
-- `docs/` spike plan, demo script, Devpost draft, panel screenshot
+- `static/panel` Custom UI panel (`dist/index.html?preview=1` shows demo data)
+- `scripts/probe.mjs` live API probe, `.devcontainer` Codespaces setup, `docs/` plans and drafts

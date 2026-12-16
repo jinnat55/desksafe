@@ -18,14 +18,22 @@ thinking. Teams that want agents in their service desk need writes they can trus
    internal. If not, the comment is deleted and the agent receives a clear error (fail-closed).
 3. Fields are validated as editable, updated, read back, and returned as a before/after diff.
 4. Agents can only draft customer replies. A human approves and sends from the DeskSafe panel, as themselves.
-5. Every write is stored in an audit log on the request, shown as the panel's activity timeline.
+5. Reply Guard checks every draft before a person can send it: other-project issue keys, internal links, secrets and internal markers block the send; emails and private IPs need confirmation.
+6. Leak Scan (read-only) checks a request's existing public comments for likely leaks, and an agent tool exposes it.
+7. Every write is stored in a hash-chained audit log on the request (HMAC-signed with a key you set). Editing or deleting an entry is detected.
+8. Safety Check replays 8 attacks against the real code with a fake in-memory Jira, so a judge can watch each one stopped.
+
+**What it is not:** a firewall for the whole site. It protects writes that go through its own tools; another app or tool can bypass it. A comment Jira wrongly publishes is removed within seconds, but an email already sent cannot be recalled.
+
+**Compared with Marketplace apps:** AI reply assistants such as AI Agent Assist and Onviya draft replies with their own AI. DeskSafe does not write replies for you; it makes whatever Rovo agents write safe to put in front of a customer. [VERIFY wording after checking the listings again before submitting]
 
 ## How we built it
-- Forge app: 4 `action` modules shared by one `rovo:skill`, one `rovo:agent` and one `rovo:mcp` server.
+- Forge app: 5 `action` modules shared by one `rovo:skill`, one `rovo:agent` and one `rovo:mcp` server.
 - Deterministic core, no LLM in the write path, so no Forge LLM cost and no non-determinism where safety matters.
 - Custom UI issue panel (React) with Leak Shield, draft approval and the agent activity timeline.
 - Runs on Atlassian: no external servers, no egress [VERIFY with `forge lint`].
-- 11 automated tests cover the fail-closed logic, including the simulated leak.
+- 24 automated tests cover fail-closed logic, idempotency, Reply Guard, Leak Scan and audit tamper detection.
+- Deterministic rules only: Reply Guard and Leak Scan use patterns and phrase matching, not an LLM.
 
 ## Challenges
 - Comment visibility on JSM is split across two APIs. We use the platform comment API with the
@@ -39,7 +47,7 @@ Verified fail-closed behaviour: a note that Jira publishes by mistake is removed
 A success response is not proof. For anything customer-facing, read the result back.
 
 ## What's next
-Retroactive leak scan of existing requests, per-project policies, Marketplace listing.
+Per-project policies, scheduled leak scans, Marketplace listing.
 
 ## Instructions for judges
 1. Use a Forge demo site (`forge site provision`) or any site with Rovo and JSM. [VERIFY exact wording]
@@ -49,5 +57,5 @@ Retroactive leak scan of existing requests, per-project policies, Marketplace li
 5. The reply is only sent when you press Approve and send.
 
 ## Technology requirement
-Forge app with a manifest and Forge modules: `rovo:agent`, `rovo:skill`, `action` (4), `rovo:mcp`,
+Forge app with a manifest and Forge modules: `rovo:agent`, `rovo:skill`, `action` (5), `rovo:mcp`,
 `jira:issuePanel`, `function`.

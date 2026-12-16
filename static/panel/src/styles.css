@@ -76,3 +76,4 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .findings li.warn { border-color: rgba(255,196,77,.6); background: rgba(255,196,77,.08); }
 .findings code { margin-left: 6px; opacity: .85; }
 .ack { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; }
+.findings li.safe { border-color: rgba(124,245,200,.45); background: rgba(124,245,200,.07); }

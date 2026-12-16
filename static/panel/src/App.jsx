@@ -55,6 +55,9 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [findings, setFindings] = useState([]);
   const [ack, setAck] = useState(false);
+  const [scan, setScan] = useState(null);
+  const [check, setCheck] = useState(null);
+  const [chain, setChain] = useState(null);
   const [msg, setMsg] = useState(null);
 
   const load = useCallback(async (key) => {
@@ -86,6 +89,17 @@ export default function App() {
         setMsg({ kind: 'ok', text: name === 'approveDraft' ? 'Reply sent to the customer.' : 'Draft discarded.' });
       }
       await load(issueKey);
+    } catch (e) {
+      setMsg({ kind: 'error', text: String(e.message || e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runTool = async (name, setter) => {
+    setBusy(true);
+    try {
+      setter(await call(name, { issueKey }));
     } catch (e) {
       setMsg({ kind: 'error', text: String(e.message || e) });
     } finally {
@@ -151,6 +165,66 @@ export default function App() {
           <p className="hint">The DeskSafe agent has not drafted a reply for {issueKey}.</p>
         )}
         {msg && <div className={`toast ${msg.kind}`} role="status">{msg.text}</div>}
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h3>Leak Scan</h3>
+          <span className="chip mute">read-only</span>
+        </div>
+        <p className="hint">Checks this request's existing public comments for internal ticket keys, internal links, secrets, or text copied from an internal note.</p>
+        <div className="row">
+          <button className="btn ghost" disabled={busy} onClick={() => runTool('leakScan', setScan)}>Scan this request</button>
+          <button className="btn ghost" disabled={busy} onClick={() => runTool('verifyAudit', setChain)}>Verify audit log</button>
+        </div>
+        {scan && scan.ok === false && <div className="toast error">{scan.message}</div>}
+        {scan && scan.ok && (
+          <>
+            <div className={`toast ${scan.findings.length ? 'error' : 'ok'}`}>
+              {scan.findings.length
+                ? `${scan.findings.length} comment(s) look suspicious (scanned ${scan.scanned}).`
+                : `No findings in ${scan.scanned} comments. This is a check, not proof that nothing leaked.`}
+            </div>
+            <ul className="findings">
+              {scan.findings.map((f) => (
+                <li key={f.commentId} className="block">
+                  <strong>Comment {f.commentId}:</strong> {f.reasons.map((r) => r.why).join(' ')}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {chain && (
+          <div className={`toast ${chain.ok ? 'ok' : 'error'}`}>
+            {chain.ok
+              ? `Audit chain intact (${chain.count} entries${chain.signed ? ', signed' : ', unsigned: set DESKSAFE_AUDIT_KEY for HMAC'}).`
+              : `Audit history was changed at entry ${chain.brokenAt}.`}
+          </div>
+        )}
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h3>Safety Check</h3>
+          <span className="chip mute">simulated</span>
+        </div>
+        <p className="hint">Replays 8 attacks against DeskSafe's own code with a fake in-memory Jira. No customer data is touched.</p>
+        <div className="row">
+          <button className="btn ghost" disabled={busy} onClick={() => runTool('safetyCheck', setCheck)}>Run 8 attack tests</button>
+        </div>
+        {check && (
+          <>
+            <div className={`toast ${check.passed === check.total ? 'ok' : 'error'}`}>{check.passed} of {check.total} attacks stopped</div>
+            <ul className="findings">
+              {check.results.map((r) => (
+                <li key={r.id} className={r.pass ? 'safe' : 'block'}>
+                  <strong>{r.id}</strong> {r.title}<br />
+                  <span className="ev-sub">{r.pass ? 'Stopped' : 'NOT stopped'}: {r.expect}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="card">

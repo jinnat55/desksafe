@@ -28,6 +28,7 @@ modules:
         - write-internal-note
         - update-request-fields
         - draft-customer-reply
+        - scan-for-leaks
 
   rovo:skill:
     - key: jsm-safe-triage
@@ -39,6 +40,7 @@ modules:
           - write-internal-note
           - update-request-fields
           - draft-customer-reply
+          - scan-for-leaks
 
   action:
     - key: read-request-form
@@ -110,6 +112,20 @@ modules:
           required: true
           description: The plain-text reply to the customer.
 
+    - key: scan-for-leaks
+      name: Scan request for leaks
+      function: scan-for-leaks-fn
+      actionVerb: GET
+      description: >
+        Read-only. Check a request's existing public comments for internal ticket keys, internal links,
+        secrets, or text copied from an internal note. Returns the suspicious comments. Does not change anything.
+      inputs:
+        issueKey:
+          title: Request key
+          type: string
+          required: true
+          description: The request key, for example HELP-12.
+
   rovo:mcp:
     - key: desksafe-mcp
       name: DeskSafe   # max 30 chars
@@ -118,6 +134,7 @@ modules:
         - write-internal-note
         - update-request-fields
         - draft-customer-reply
+        - scan-for-leaks
 
   jira:issuePanel:
     - key: desksafe-panel
@@ -136,6 +153,8 @@ modules:
       handler: index.updateRequestFieldsAction
     - key: draft-customer-reply-fn
       handler: index.draftCustomerReplyAction
+    - key: scan-for-leaks-fn
+      handler: index.scanForLeaksAction
     - key: panel-resolver
       handler: index.panelHandler
 

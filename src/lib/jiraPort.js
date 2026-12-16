@@ -41,6 +41,18 @@ export function makePort(mode, cloudId) {
       return res.json();
     },
 
+    async listComments(key) {
+      const out = [];
+      for (let startAt = 0; startAt < 500; startAt += 100) {
+        const res = await call().requestJira(route`/rest/api/3/issue/${key}/comment?expand=properties&maxResults=100&startAt=${startAt}`, { headers: json });
+        await ok(res, 'List comments');
+        const page = await res.json();
+        out.push(...(page.comments || []));
+        if (out.length >= (page.total ?? 0)) break;
+      }
+      return out;
+    },
+
     async deleteComment(key, id) {
       const res = await call().requestJira(route`/rest/api/3/issue/${key}/comment/${id}`, { method: 'DELETE' });
       await ok(res, 'Delete comment');

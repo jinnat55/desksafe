@@ -1,0 +1,11 @@
+{
+  "name": "DeskSafe spike",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "postCreateCommand": "npm install -g @forge/cli@latest && npm install && (cd static/panel && npm install && npm run build)",
+  "customizations": { "vscode": { "extensions": ["dbaeumer.vscode-eslint"] } },
+  "secrets": {
+    "JIRA_SITE": { "description": "Your test site, e.g. https://yourname.atlassian.net" },
+    "JIRA_EMAIL": { "description": "Atlassian account email" },
+    "JIRA_TOKEN": { "description": "An API token you created for this test only; revoke it afterwards" }
+  }
+}

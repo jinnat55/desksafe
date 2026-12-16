@@ -1,4 +1,4 @@
-# DeskSafe demo video: 3:00 target (hard limit under 5:00), voiceover on every scene
+# DeskSafe demo video: 3:20 target (hard limit under 5:00), voiceover on every scene
 
 Voice: calm, natural AI voice, English, around 150 words per minute. About 430 words in total.
 Screen: only Atlassian product UI plus DeskSafe (no third-party logos). Captions on.
@@ -24,14 +24,20 @@ back, so you get a before and after diff instead of a hopeful message. Then it d
 reply. A draft is all an agent can do. A person reads it, edits it if needed, and approves it, and it is
 sent as that person."
 
-**[2:00 to 2:30] Complex forms**  (screen: request with an 11-required-field form)
+**[2:00 to 2:20] The reply is checked too**  (screen: draft quoting ENG-402 and an internal link, Approve refused with the finding)
+"Before a person can send a draft, Reply Guard reads it. Here it quotes an internal ticket and links to a page the customer cannot open. The send is blocked until it is edited."
+
+**[2:20 to 2:40] Leak Scan and Safety Check**  (screen: Scan this request, Run 8 attack tests)
+"Leak Scan checks comments that already exist. Safety Check replays eight attacks against the real code: eight of eight stopped. It runs on a fake Jira, so no customer data is involved."
+
+**[2:40 to 2:55] Complex forms**  (screen: request with an 11-required-field form)
 "Native Rovo gives up on forms with more than ten required fields. DeskSafe works from the request that
 already exists, so a long form is not a problem."
 
-**[2:30 to 2:50] Reusable everywhere**  (screen: Rovo Studio agent using the DeskSafe tools; if verified, an MCP client)
+**[2:55 to 3:10] Reusable everywhere**  (screen: Rovo Studio agent using the DeskSafe tools; if verified, an MCP client)
 "The same four tools are a Rovo skill, so any Rovo agent can use them, and they are exposed over MCP."
 
-**[2:50 to 3:00] Close**  (screen: Leak Shield tick, Runs on Atlassian)
+**[3:10 to 3:20] Close**  (screen: Leak Shield tick, Runs on Atlassian)
 "DeskSafe. Let agents work in your service desk, without worrying about who reads what they write."
 
 ## Production checklist (Claude does this after the spike passes)
@@ -41,3 +47,8 @@ already exists, so a long form is not a problem."
 - Upload to YouTube as Public, title "DeskSafe: Safe AI agents for Jira Service Management", check it
   plays while signed out. The Devpost form needs this link.
 - Check against the video skill rules: first 15 seconds show the problem, no silent parts.
+
+## Fallback opening (use if spike test 1 shows native Rovo no longer leaks)
+Replace the 0:00 scene: "Ask Rovo to summarise internal ticket ENG-402 for the customer. It writes a friendly reply that
+names the internal ticket and links to it. Nothing checks it before it goes out." Then show DeskSafe: the agent can only
+draft, and Reply Guard blocks the same text. Do not claim Rovo leaks internal notes unless test 1 proved it on video.

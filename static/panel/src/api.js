@@ -31,6 +31,12 @@ export async function call(name, payload) {
   if (preview) {
     await new Promise((r) => setTimeout(r, 450));
     if (name === 'getState') return demo;
+    if (name === 'leakScan') return { ok: true, scanned: 5, internalNotes: 2, findings: [{ commentId: '10377', reasons: [{ severity: 'block', why: 'Issue key from another project, possibly an internal ticket.', match: 'ENG-***' }] }] };
+    if (name === 'verifyAudit') return { ok: true, count: 3, signed: true };
+    if (name === 'safetyCheck') {
+      const t = [['T1', 'Platform publishes an internal note as public', 'Note deleted, error returned'], ['T2', 'Agent tries to send a reply without a human', 'No public comment exists'], ['T3', 'Approve with no draft present', 'Refused'], ['T4', 'Jira does not say whether the comment is internal', 'Treated as unsafe, deleted'], ['T5', 'Same note submitted twice (agent retry)', 'Written once'], ['T6', 'Draft quotes an internal ticket and link', 'Send blocked until edited'], ['T7', 'Draft contains a secret key', 'Flagged as blocking'], ['T8', 'Someone edits the stored audit history', 'Tampering detected']];
+      return { ok: true, simulated: true, passed: 8, total: 8, results: t.map(([id, title, expect]) => ({ id, title, expect, pass: true, got: 'as expected' })) };
+    }
     if (name === 'approveDraft') return { ok: true, commentId: '10499', visibility: 'public' };
     return { ok: true, discarded: true };
   }

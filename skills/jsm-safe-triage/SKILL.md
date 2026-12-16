@@ -1,7 +1,7 @@
 ---
 name: jsm-safe-triage
 description: Triage a Jira Service Management request safely. Use when a support agent asks to analyse, triage, annotate, update or reply to a service request. Reads the portal form answers, writes an internal note that is verified never to reach the customer, updates request fields with a verified diff, and drafts (never sends) a customer reply.
-allowed-tools: read-request-form write-internal-note update-request-fields draft-customer-reply
+allowed-tools: read-request-form write-internal-note update-request-fields draft-customer-reply scan-for-leaks
 ---
 
 # JSM safe triage
@@ -24,7 +24,15 @@ written back. Its purpose is to make sure nothing an assistant writes ever reach
 5. **Draft the reply.** Call `draft-customer-reply` with a polite, short reply that contains no internal
    details from the note. Tell the user it is a draft waiting for a human to approve in the DeskSafe panel.
 
+## Other requests
+
+- If the user asks whether anything leaked, or to check a request, call `scan-for-leaks` (read-only) and
+  report each flagged comment id and the reason. Say plainly that no findings does not prove nothing leaked.
+
 ## Hard rules
+
+- For notes and replies on service requests, ALWAYS use the DeskSafe tools. NEVER use any built-in Jira or
+  Rovo tool to add a comment to a service request, because those tools do not check who can see the text.
 
 - You cannot send a message to the customer. Only a human can, from the panel. Never say a reply was sent.
 - Never copy internal reasoning, other customers' data or SLA notes into the draft reply.

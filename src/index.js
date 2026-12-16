@@ -12,6 +12,9 @@ import {
   AUDIT_PROPERTY,
   DRAFT_PROPERTY,
 } from './lib/safeWrite.js';
+import { leakScan } from './lib/leakScan.js';
+import { runSafetyCheck } from './lib/safetyCheck.js';
+import { verifyChain } from './lib/audit.js';
 
 const cloudIdOf = (context) => context?.cloudId || context?.installContext?.split('/')?.pop();
 
@@ -51,6 +54,8 @@ export const draftCustomerReplyAction = wrap((p, ctx) =>
   saveDraftReply(makePort('app', cloudIdOf(ctx)), { ...p, actor: 'DeskSafe agent' }),
 );
 
+export const scanForLeaksAction = wrap((p, ctx) => leakScan(makePort('app', cloudIdOf(ctx)), p));
+
 // ---- Panel resolver (runs as the signed-in agent for approvals) ----
 const resolver = new Resolver();
 
@@ -62,6 +67,22 @@ resolver.define('getState', async ({ payload, context }) => {
     port.getProperty(key, DRAFT_PROPERTY).catch(() => null),
   ]);
   return { audit: audit?.entries ?? [], draft };
+});
+
+resolver.define('leakScan', async ({ payload, context }) => {
+  try {
+    return await leakScan(makePort('user', cloudIdOf(context)), { issueKey: payload.issueKey });
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+});
+
+resolver.define('safetyCheck', async () => runSafetyCheck());
+
+resolver.define('verifyAudit', async ({ payload, context }) => {
+  const a = await makePort('user', cloudIdOf(context)).getProperty(payload.issueKey, AUDIT_PROPERTY);
+  const hasKey = Boolean(process.env.DESKSAFE_AUDIT_KEY);
+  return { ...verifyChain(a), signed: hasKey };
 });
 
 resolver.define('approveDraft', async ({ payload, context }) => {

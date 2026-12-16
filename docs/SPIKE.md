@@ -1,18 +1,24 @@
-# Platform spike: run this first (about 2 hours, on the laptop)
+# Platform spike: run this first (about 2 hours, in GitHub Codespaces)
 
-Goal: replace every assumption with a verified fact **before** more building. Nothing here needs new code,
-the app in this folder is the test rig. Record each result as PASS / FAIL + one line in `docs/SPIKE_RESULTS.md`.
+Goal: replace every assumption with a verified fact **before** more building. The app in this folder is the test rig.
+Record each result as PASS / FAIL + one line in `docs/SPIKE_RESULTS.md`, then paste the results to Claude.
 
-## Setup (once)
-1. Install Node 22 and the Forge CLI: `npm install -g @forge/cli@latest`
-2. Log in with an Atlassian developer account: `forge login` (needs an API token you create yourself).
-3. In this folder: `npm install` then `cd static/panel && npm install && npm run build && cd ../..`
-4. `forge register` (pick the name DeskSafe). Paste the printed app id into `manifest.yml` (`app.id`).
-5. `forge lint --fix` and **commit what it changes** (it adds the Forms API scope).
-6. Create the test site: `forge site provision` (90-day demo site, includes Rovo and JSM).
-7. In that site create a JSM project `HELP` with a request type that has an **advanced form** (some text
+## Setup (once, nothing on your laptop)
+0. On GitHub open the `desksafe` repo > Code > Codespaces > Create codespace on main. Wait until the terminal is ready
+   (it installs Node 22, the Forge CLI and builds the panel).
+1. Create an Atlassian API token for this test only (id.atlassian.com > Security > API tokens). You will revoke it at the end.
+2. In the terminal: `forge login` (paste your email and the token when asked).
+3. `forge register` (name DeskSafe). Paste the printed app id into `manifest.yml` (`app.id`).
+4. `forge lint --fix` and commit what it changes (it adds the Forms API scope).
+5. `forge site provision` (90-day demo site with Rovo and JSM).
+6. In that site create a JSM project `HELP` with a request type that has an **advanced form** (some text
    fields, one select with more than 10 options, 11 required fields in total for the "form cliff" test).
-8. `forge deploy -e development` then `forge install -e development` (choose Jira, the demo site).
+   Create one request `HELP-1` from the portal as a test customer.
+7. `forge deploy -e development` then `forge install -e development` (choose Jira, the demo site).
+8. **Probe (5 minutes, answers the central question at API level):**
+   `JIRA_SITE=https://<your-site>.atlassian.net JIRA_EMAIL=<email> JIRA_TOKEN=<token> node scripts/probe.mjs HELP-1`
+   It creates two throwaway comments, reads each back, prints what Jira says, and deletes them. Paste the output to Claude.
+   Use only a test request. Never put the token in a file or a chat.
 
 ## The five tests (in this order)
 
@@ -23,6 +29,12 @@ the app in this folder is the test rig. Record each result as PASS / FAIL + one 
 | 3 | Does the fail-closed path work for real? | Temporarily change `jiraPort.addComment` to send `internal: false`, deploy, run the agent. | Tool returns `ok:false`, the comment is deleted, the panel shows "Blocked". Revert after. |
 | 4 | Can Forge read form answers? | Ask the agent to read a request created through the portal form. | `formStatus: "read"` and answers match. If `unavailable`, note the exact error text. |
 | 5 | Do the skill and tools show up and run? | Rovo Chat > DeskSafe Triage agent. Also Rovo Studio > new agent > Tools > DeskSafe. | Agent calls the actions in order, result `ok:true`. Try `actionVerb: TRIGGER` and, if not invoked, `GET`. |
+
+## Also check (new features)
+- Leak Scan: on HELP-1 add one internal note, then add a public comment copying a long sentence of it, press "Scan this request". Expect 1 finding.
+- Audit: after a few agent runs press "Verify audit log". Set `forge variables set --encrypt DESKSAFE_AUDIT_KEY <random>` to get "signed".
+- Safety Check: press "Run 8 attack tests", expect 8 of 8.
+- Agent tool `scan-for-leaks`: ask the agent "Check HELP-1 for leaks".
 
 ## Extra checks (after the five)
 - `rovo:mcp` from an outside client (Claude Code or Claude Desktop): admin enables the tools under

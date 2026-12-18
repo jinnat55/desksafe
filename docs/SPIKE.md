@@ -20,6 +20,11 @@ Record each result as PASS / FAIL + one line in `docs/SPIKE_RESULTS.md`, then pa
    It creates two throwaway comments, reads each back, prints what Jira says, and deletes them. Paste the output to Claude.
    Use only a test request. Never put the token in a file or a chat.
 
+## Fastest path: Live Check (inside the app, as the real identities)
+After step 7, open a **test** request, find the DeskSafe panel, tick "This is a test request" and press **Run Live Check**.
+It writes a short note as the app identity and as you, reads each back, deletes it, and also tests the Forms API and the comment list.
+Screenshot the result. This answers tests 2, 3 (identity part) and 4 directly. `probe.mjs` only tests your own identity, Live Check tests the app identity too.
+
 ## The five tests (in this order)
 
 | # | Question | How | PASS means |

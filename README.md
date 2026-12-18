@@ -4,7 +4,7 @@ A safety layer for Rovo agents in Jira Service Management: internal notes are ve
 need a human, and nothing leaves without a check. Codegeist 2026 entry (Business Teams, bonus: Best Agents).
 
 ## Status (16 Dec 2026)
-- Logic is tested offline: `npm test` runs 26 tests; `app.rovo` metadata is set. The panel builds with `cd static/panel && npm run build`.
+- Logic is tested offline: `npm test` runs 29 tests; `app.rovo` metadata is set. The panel builds with `cd static/panel && npm run build`.
 - **Not yet verified on a real site**: everything that talks to Jira, Rovo, Forms API and MCP. Run `docs/SPIKE.md`
   (Codespaces ready: `.devcontainer`) and `node scripts/probe.mjs HELP-1`.
 
@@ -15,6 +15,7 @@ need a human, and nothing leaves without a check. Codegeist 2026 entry (Business
 - Reply Guard: blocks drafts with other-project issue keys, internal links, secrets, internal markers; warns on emails and private IPs.
 - Leak Scan (read-only): flags existing public comments that look like leaks.
 - Hash-chained audit log (HMAC-signed if `DESKSAFE_AUDIT_KEY` is set). Tamper-evident, not tamper-proof.
+- Live Check: on the real site, writes a test note as the app and as the user, reads it back, deletes it, and reports what Jira says (also tests Forms API and comment list).
 - Safety Check: replays 8 attacks against the real code with a fake in-memory Jira.
 
 ## Limits (we state these everywhere)

@@ -14,6 +14,7 @@ import {
 } from './lib/safeWrite.js';
 import { leakScan } from './lib/leakScan.js';
 import { runSafetyCheck } from './lib/safetyCheck.js';
+import { liveCheck } from './lib/liveCheck.js';
 import { verifyChain } from './lib/audit.js';
 
 const cloudIdOf = (context) => context?.cloudId || context?.installContext?.split('/')?.pop();
@@ -72,6 +73,15 @@ resolver.define('getState', async ({ payload, context }) => {
 resolver.define('leakScan', async ({ payload, context }) => {
   try {
     return await leakScan(makePort('user', cloudIdOf(context)), { issueKey: payload.issueKey });
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+});
+
+resolver.define('liveCheck', async ({ payload, context }) => {
+  try {
+    const cloudId = cloudIdOf(context);
+    return await liveCheck({ app: makePort('app', cloudId), user: makePort('user', cloudId) }, { issueKey: payload.issueKey, confirm: payload.confirm === true });
   } catch (e) {
     return { ok: false, message: e.message };
   }

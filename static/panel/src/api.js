@@ -31,6 +31,7 @@ export async function call(name, payload) {
   if (preview) {
     await new Promise((r) => setTimeout(r, 450));
     if (name === 'getState') return demo;
+    if (name === 'liveCheck') return { ok: true, summary: 'Jira honoured the internal flag for both identities.', identities: { app: { verdict: 'internal', deleted: true }, user: { verdict: 'internal', deleted: true } }, forms: { ok: true, detail: 'form read' }, comments: { ok: true, detail: '5 comments listed' } };
     if (name === 'leakScan') return { ok: true, scanned: 5, internalNotes: 2, findings: [{ commentId: '10377', reasons: [{ severity: 'block', why: 'Issue key from another project, possibly an internal ticket.', match: 'ENG-***' }] }] };
     if (name === 'verifyAudit') return { ok: true, count: 3, signed: true };
     if (name === 'safetyCheck') {

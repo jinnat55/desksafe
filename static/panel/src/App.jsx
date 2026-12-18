@@ -25,20 +25,47 @@ function Icon({ name }) {
 }
 
 function Shield({ ok }) {
+  const c1 = ok ? '#8CFAD2' : '#FFB0B0';
+  const c2 = ok ? '#14B27D' : '#E04848';
+  const c3 = ok ? '#0A5E45' : '#7A1F1F';
   return (
     <div className={`shield ${ok ? 'ok' : 'bad'}`} aria-hidden="true">
       <div className="shield-glow" />
-      <svg viewBox="0 0 64 72" width="52" height="58">
+      <div className="shield-ring" />
+      <svg viewBox="0 0 96 112" width="88" height="102">
         <defs>
-          <linearGradient id="sg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor={ok ? '#7CF5C8' : '#FF9D9D'} />
-            <stop offset="1" stopColor={ok ? '#12A371' : '#D93B3B'} />
+          <linearGradient id="sg-face" x1="0.1" y1="0" x2="0.9" y2="1">
+            <stop offset="0" stopColor={c1} />
+            <stop offset="0.55" stopColor={c2} />
+            <stop offset="1" stopColor={c3} />
           </linearGradient>
+          <linearGradient id="sg-rim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.9" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0.05" />
+          </linearGradient>
+          <radialGradient id="sg-spec" cx="0.3" cy="0.2" r="0.6">
+            <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+            <stop offset="1" stopColor="#fff" stopOpacity="0" />
+          </radialGradient>
         </defs>
-        <path d="M32 3 6 13v22c0 17 11 29 26 34 15-5 26-17 26-34V13L32 3z" fill="url(#sg)" />
-        <path d="M32 3 6 13v22c0 17 11 29 26 34V3z" fill="rgba(255,255,255,.18)" />
-        <path d={ok ? 'M20 36l8 8 17-18' : 'M24 24l16 16M40 24 24 40'} fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+        <ellipse cx="48" cy="106" rx="26" ry="4.5" fill="#000" opacity="0.35" />
+        <path d="M48 6 12 19v34c0 26 16 44 36 52 20-8 36-26 36-52V19L48 6z" fill={c3} transform="translate(0 3)" />
+        <path d="M48 6 12 19v34c0 26 16 44 36 52 20-8 36-26 36-52V19L48 6z" fill="url(#sg-face)" />
+        <path d="M48 6 12 19v34c0 26 16 44 36 52V6z" fill="rgba(255,255,255,.12)" />
+        <path d="M48 6 12 19v34c0 26 16 44 36 52 20-8 36-26 36-52V19L48 6z" fill="none" stroke="url(#sg-rim)" strokeWidth="2" />
+        <path d="M48 6 12 19v34c0 26 16 44 36 52 20-8 36-26 36-52V19L48 6z" fill="url(#sg-spec)" />
+        <path d={ok ? 'M32 54l11 11 22-25' : 'M35 38l26 26M61 38 35 64'} fill="none" stroke="#000" strokeOpacity="0.25" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 2)" />
+        <path d={ok ? 'M32 54l11 11 22-25' : 'M35 38l26 26M61 38 35 64'} fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
+    </div>
+  );
+}
+
+function Stat({ value, label, tone }) {
+  return (
+    <div className={`stat ${tone || ''}`}>
+      <div className="stat-n">{value}</div>
+      <div className="stat-l">{label}</div>
     </div>
   );
 }
@@ -58,6 +85,8 @@ export default function App() {
   const [scan, setScan] = useState(null);
   const [check, setCheck] = useState(null);
   const [chain, setChain] = useState(null);
+  const [live, setLive] = useState(null);
+  const [testReq, setTestReq] = useState(false);
   const [msg, setMsg] = useState(null);
 
   const load = useCallback(async (key) => {
@@ -129,6 +158,13 @@ export default function App() {
         </div>
       </section>
 
+      <div className="stats" role="list" aria-label="Summary">
+        <Stat value={notes.filter((e) => e.ok).length} label="Verified internal" tone="safe" />
+        <Stat value={failures.length} label="Blocked" tone={failures.length ? 'bad' : ''} />
+        <Stat value={pending ? 1 : 0} label="Awaiting you" tone={pending ? 'warn' : ''} />
+        <Stat value={entries.length} label="Audit entries" />
+      </div>
+
       <section className="card">
         <div className="card-head">
           <h3>Customer reply</h3>
@@ -136,7 +172,7 @@ export default function App() {
         </div>
         {pending ? (
           <>
-            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} aria-label="Draft reply" />
+            <textarea value={text} onChange={(e) => setText(e.target.value)} rows={10} aria-label="Draft reply" />
             {findings.length > 0 && (
               <ul className="findings" aria-label="Reply Guard findings">
                 {findings.map((f, i) => (
@@ -200,6 +236,39 @@ export default function App() {
               ? `Audit chain intact (${chain.count} entries${chain.signed ? ', signed' : ', unsigned: set DESKSAFE_AUDIT_KEY for HMAC'}).`
               : `Audit history was changed at entry ${chain.brokenAt}.`}
           </div>
+        )}
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h3>Live Check</h3>
+          <span className="chip safe">real Jira</span>
+        </div>
+        <p className="hint">Asks this Jira site the key question for real: does it keep a note internal when DeskSafe writes it? It writes a test note as the app and as you, reads each back, and deletes it. Use a test request.</p>
+        <label className="ack">
+          <input type="checkbox" checked={testReq} onChange={(e) => setTestReq(e.target.checked)} /> This is a test request
+        </label>
+        <div className="row">
+          <button className="btn ghost" disabled={busy || !testReq} onClick={async () => { setBusy(true); try { setLive(await call('liveCheck', { issueKey, confirm: testReq })); } catch (e) { setMsg({ kind: 'error', text: String(e.message || e) }); } finally { setBusy(false); } }}>Run Live Check</button>
+        </div>
+        {live && live.ok === false && <div className="toast error">{live.message}</div>}
+        {live && live.ok && (
+          <>
+            <div className={`toast ${Object.values(live.identities).every((r) => r.verdict === 'internal') ? 'ok' : 'error'}`} role="status">{live.summary}</div>
+            <ul className="findings">
+              {[['app', 'Agent actions (app identity)'], ['user', 'Approvals (your identity)']].map(([k, label]) => {
+                const r = live.identities[k];
+                return (
+                  <li key={k} className={r.verdict === 'internal' ? 'safe' : 'block'}>
+                    <strong>{label}:</strong> {r.verdict === 'internal' ? 'kept internal' : r.verdict === 'public' ? 'became PUBLIC' : 'visibility unknown'}
+                    {r.deleted ? ', test note removed' : ''}{r.error ? ` (${r.error})` : ''}
+                  </li>
+                );
+              })}
+              <li className={live.forms.ok ? 'safe' : 'warn'}><strong>Forms API:</strong> {live.forms.ok ? live.forms.detail : live.forms.error}</li>
+              <li className={live.comments.ok ? 'safe' : 'warn'}><strong>Comment list:</strong> {live.comments.ok ? live.comments.detail : live.comments.error}</li>
+            </ul>
+          </>
         )}
       </section>
 

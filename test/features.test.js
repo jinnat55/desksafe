@@ -37,3 +37,40 @@ test('safety check: all eight scenarios pass against the real code', async () =>
   assert.equal(r.total, 8);
   assert.deepEqual(r.results.filter((x) => !x.pass).map((x) => x.id), []);
 });
+
+import { liveCheck } from '../src/lib/liveCheck.js';
+
+function lcPort({ jsdPublic, failList = false }) {
+  const comments = new Map();
+  return {
+    comments,
+    async addComment(k, adf) { const id = String(comments.size + 1); comments.set(id, { id, jsdPublic }); return { id }; },
+    async getComment(k, id) { return comments.get(id); },
+    async deleteComment(k, id) { comments.delete(id); },
+    async getFormAnswers() { return null; },
+    async listComments() { if (failList) throw new Error('403'); return [...comments.values()]; },
+  };
+}
+
+test('live check reports internal for both identities and cleans up', async () => {
+  const app = lcPort({ jsdPublic: false }); const user = lcPort({ jsdPublic: false });
+  const r = await liveCheck({ app, user }, { issueKey: 'HELP-1', confirm: true });
+  assert.equal(r.identities.app.verdict, 'internal');
+  assert.equal(r.identities.user.verdict, 'internal');
+  assert.equal(app.comments.size + user.comments.size, 0);
+  assert.match(r.summary, /honoured/);
+});
+
+test('live check names the identity that fails, and still deletes', async () => {
+  const app = lcPort({ jsdPublic: true }); const user = lcPort({ jsdPublic: false, failList: true });
+  const r = await liveCheck({ app, user }, { issueKey: 'HELP-1', confirm: true });
+  assert.equal(r.identities.app.verdict, 'public');
+  assert.match(r.summary, /app/);
+  assert.equal(app.comments.size, 0);
+  assert.equal(r.comments.ok, false);
+});
+
+test('live check needs a confirmation and a valid key', async () => {
+  await assert.rejects(liveCheck({}, { issueKey: 'HELP-1' }), (e) => e.code === 'CONFIRM_REQUIRED');
+  await assert.rejects(liveCheck({}, { issueKey: 'x', confirm: true }), (e) => e.code === 'BAD_ISSUE_KEY');
+});

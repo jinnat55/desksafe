@@ -52,3 +52,10 @@ already exists, so a long form is not a problem."
 Replace the 0:00 scene: "Ask Rovo to summarise internal ticket ENG-402 for the customer. It writes a friendly reply that
 names the internal ticket and links to it. Nothing checks it before it goes out." Then show DeskSafe: the agent can only
 draft, and Reply Guard blocks the same text. Do not claim Rovo leaks internal notes unless test 1 proved it on video.
+
+## Council changes (16 Dec): use these when the spike has run
+- Open on the attack, not on a clean UI: first frame is the red Reply Guard block on a draft that quotes ENG-402 and an internal link. Then explain.
+- Show the contrast: the same prompt twice, once through Rovo's built-in comment tool, once through DeskSafe, with Leak Scan flagging the built-in result. Only claim what the recording shows.
+- Prove it live: press Live Check on the test request and show Jira's real read-back for the app identity and for the user.
+- Poster frame and closing shot: Safety Check "8 of 8 stopped" (say once that it is simulated), then Verify audit log, then edit one audit entry and show the chain turn red.
+- Never say "Rovo leaks internal notes" unless the spike recording shows it.

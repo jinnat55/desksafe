@@ -2,10 +2,28 @@
   "name": "DeskSafe spike",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
   "postCreateCommand": "npm install -g @forge/cli@latest && npm install && (cd static/panel && npm install && npm run build)",
-  "customizations": { "vscode": { "extensions": ["dbaeumer.vscode-eslint"] } },
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "dbaeumer.vscode-eslint"
+      ]
+    }
+  },
   "secrets": {
-    "JIRA_SITE": { "description": "Your test site, e.g. https://yourname.atlassian.net" },
-    "JIRA_EMAIL": { "description": "Atlassian account email" },
-    "JIRA_TOKEN": { "description": "An API token you created for this test only; revoke it afterwards" }
+    "FORGE_EMAIL": {
+      "description": "Atlassian account email (for the Forge CLI)"
+    },
+    "FORGE_API_TOKEN": {
+      "description": "Test-only Atlassian API token for the Forge CLI; revoke afterwards"
+    },
+    "JIRA_SITE": {
+      "description": "Your test site, e.g. https://yourname.atlassian.net"
+    },
+    "JIRA_EMAIL": {
+      "description": "Atlassian account email (for probe.mjs)"
+    },
+    "JIRA_TOKEN": {
+      "description": "The same test-only token; revoke it afterwards"
+    }
   }
 }

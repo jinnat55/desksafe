@@ -21,7 +21,8 @@ thinking. Teams that want agents in their service desk need writes they can trus
 5. Reply Guard checks every draft before a person can send it: other-project issue keys, internal links, secrets and internal markers block the send; emails and private IPs need confirmation.
 6. Leak Scan (read-only) checks a request's existing public comments for likely leaks, and an agent tool exposes it.
 7. Every write is stored in a hash-chained audit log on the request (HMAC-signed with a key you set). Editing or deleting an entry is detected.
-8. Live Check asks the real Jira site, as the app and as the user, whether it keeps a DeskSafe note internal, and shows the answer. Safety Check replays 8 attacks against the real code with a fake in-memory Jira, so a judge can watch each one stopped.
+8. Customer View shows, comment by comment, what the customer would see and what is hidden, with leak flags on the comment. The audit history can be downloaded as a report that states whether it was edited. The panel follows Jira's light or dark theme.
+9. Live Check asks the real Jira site, as the app and as the user, whether it keeps a DeskSafe note internal, and shows the answer. Safety Check replays 8 attacks against the real code with a fake in-memory Jira, so a judge can watch each one stopped.
 
 **What it is not:** a firewall for the whole site. It protects writes that go through its own tools; another app or tool can bypass it. A comment Jira wrongly publishes is removed within seconds, but an email already sent cannot be recalled.
 

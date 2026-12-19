@@ -90,3 +90,32 @@ textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 
 .btn:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid #9cc2ff; outline-offset: 2px; }
 .chip.safe { color: var(--safe); border-color: rgba(52,217,160,.4); background: rgba(52,217,160,.08); }
+
+.row.tight { margin-top: 0; margin-bottom: 10px; }
+.cv-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.cv { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); border: 1px solid var(--line); border-left: 4px solid var(--line); }
+.cv.internal { border-left-color: var(--safe); }
+.cv.customer { border-left-color: var(--warn); }
+.cv.unknown { border-left-color: var(--bad); }
+.cv.flagged { border-color: rgba(255,99,99,.6); background: rgba(255,99,99,.08); }
+.cv-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.cv-text { margin-top: 6px; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.cv-flag { margin-top: 6px; font-size: 12.5px; font-weight: 600; }
+.cv-flag.block { color: var(--bad); } .cv-flag.warn { color: var(--warn); }
+
+/* Jira light theme: view.theme.enable() sets data-color-mode on <html> */
+html[data-color-mode='light'] { --bg: #f4f6fa; --card: #ffffff; --card2: #f8fafd; --line: rgba(9, 30, 66, 0.14); --text: #172b4d; --mute: #4b5b78; --safe: #0a7f5a; --warn: #8a5a00; --bad: #b3261e; --info: #1d5fd1; --accent: #1f6feb; color-scheme: light; }
+html[data-color-mode='light'] body { background: var(--bg); }
+html[data-color-mode='light'] .card { box-shadow: 0 1px 2px rgba(9,30,66,.12), 0 8px 20px -12px rgba(9,30,66,.25); }
+html[data-color-mode='light'] .stat { background: #ffffff; box-shadow: 0 1px 2px rgba(9,30,66,.12); }
+html[data-color-mode='light'] textarea { background: #fff; box-shadow: none; }
+html[data-color-mode='light'] .btn { background: #fff; }
+html[data-color-mode='light'] .btn.primary { color: #fff; }
+html[data-color-mode='light'] .findings li, html[data-color-mode='light'] .cv { background: #f8fafd; }
+html[data-color-mode='light'] .chip { background: #f1f4f9; }
+html[data-color-mode='light'] .btn.primary { background: linear-gradient(180deg, #3b82f6, #1f6feb); border: none; color: #fff; }
+html[data-color-mode='light'] .chip.warn { color: #7a4d00; border-color: rgba(138,90,0,.45); background: #fff4d6; }
+html[data-color-mode='light'] .chip.safe { color: #0a6b4b; background: #e3f7ee; }
+html[data-color-mode='light'] .cv-flag.warn, html[data-color-mode='light'] .findings li.warn { color: #7a4d00; }
+html[data-color-mode='light'] .toast.ok { background: #e3f7ee; }
+html[data-color-mode='light'] .toast.error { background: #fde8e6; }

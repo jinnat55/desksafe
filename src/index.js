@@ -12,6 +12,7 @@ import {
   AUDIT_PROPERTY,
   DRAFT_PROPERTY,
 } from './lib/safeWrite.js';
+import { customerView, buildAuditReport } from './lib/customerView.js';
 import { leakScan } from './lib/leakScan.js';
 import { runSafetyCheck } from './lib/safetyCheck.js';
 import { liveCheck } from './lib/liveCheck.js';
@@ -82,6 +83,23 @@ resolver.define('liveCheck', async ({ payload, context }) => {
   try {
     const cloudId = cloudIdOf(context);
     return await liveCheck({ app: makePort('app', cloudId), user: makePort('user', cloudId) }, { issueKey: payload.issueKey, confirm: payload.confirm === true });
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+});
+
+resolver.define('customerView', async ({ payload, context }) => {
+  try {
+    return await customerView(makePort('user', cloudIdOf(context)), { issueKey: payload.issueKey });
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+});
+
+resolver.define('exportAudit', async ({ payload, context }) => {
+  try {
+    const a = await makePort('user', cloudIdOf(context)).getProperty(payload.issueKey, AUDIT_PROPERTY);
+    return { ok: true, report: buildAuditReport(a, payload.issueKey, { signed: Boolean(process.env.DESKSAFE_AUDIT_KEY) }) };
   } catch (e) {
     return { ok: false, message: e.message };
   }

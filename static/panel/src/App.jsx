@@ -86,6 +86,7 @@ export default function App() {
   const [check, setCheck] = useState(null);
   const [chain, setChain] = useState(null);
   const [live, setLive] = useState(null);
+  const [cv, setCv] = useState(null);
   const [testReq, setTestReq] = useState(false);
   const [msg, setMsg] = useState(null);
 
@@ -129,6 +130,26 @@ export default function App() {
     setBusy(true);
     try {
       setter(await call(name, { issueKey }));
+    } catch (e) {
+      setMsg({ kind: 'error', text: String(e.message || e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const exportReport = async () => {
+    setBusy(true);
+    try {
+      const r = await call('exportAudit', { issueKey });
+      if (!r.ok) throw new Error(r.message || 'Export failed');
+      const blob = new Blob([JSON.stringify(r.report, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `desksafe-audit-${issueKey}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setMsg({ kind: r.report.chain.ok ? 'ok' : 'error', text: r.report.chain.ok ? `Audit report downloaded (${r.report.entries.length} entries, chain intact).` : 'Audit report downloaded, but the history was changed.' });
     } catch (e) {
       setMsg({ kind: 'error', text: String(e.message || e) });
     } finally {
@@ -201,6 +222,42 @@ export default function App() {
           <p className="hint">The DeskSafe agent has not drafted a reply for {issueKey}.</p>
         )}
         {msg && <div className={`toast ${msg.kind}`} role="status">{msg.text}</div>}
+      </section>
+
+      <section className="card">
+        <div className="card-head">
+          <h3>Customer view</h3>
+          <span className="chip mute">read-only</span>
+        </div>
+        <p className="hint">Shows each comment on this request the way the customer would meet it: visible to them, hidden from them, or unknown. Anything Leak Scan flags is marked on the comment itself.</p>
+        <div className="row">
+          <button className="btn ghost" disabled={busy} onClick={() => runTool('customerView', setCv)}>Show what the customer sees</button>
+        </div>
+        {cv && cv.ok === false && <div className="toast error">{cv.message}</div>}
+        {cv && cv.ok && (
+          <>
+            <div className={`toast ${cv.flagged || cv.unknown ? 'error' : 'ok'}`} role="status">
+              {cv.customerSees} visible to the customer, {cv.hidden} hidden{cv.unknown ? `, ${cv.unknown} unknown` : ''}
+              {cv.flagged ? `, ${cv.flagged} flagged` : ''}.
+            </div>
+            <ul className="cv-list" aria-label="Comments as the customer sees them">
+              {cv.rows.map((r) => (
+                <li key={r.id} className={`cv ${r.visibility}${r.flags.length ? ' flagged' : ''}`}>
+                  <div className="cv-top">
+                    <span className={`chip ${r.visibility === 'customer' ? 'warn' : r.visibility === 'internal' ? 'safe' : 'mute'}`}>
+                      {r.visibility === 'customer' ? 'Customer sees' : r.visibility === 'internal' ? 'Hidden from customer' : 'Visibility unknown'}
+                    </span>
+                    <span className="ev-sub">{r.author || 'Unknown'}{r.created ? ` · ${ago(r.created)}` : ''}</span>
+                  </div>
+                  <div className="cv-text">{r.preview || '(empty)'}</div>
+                  {r.flags.map((f, i) => (
+                    <div key={i} className={`cv-flag ${f.severity}`}>{f.severity === 'block' ? 'Possible leak: ' : 'Check: '}{f.why}</div>
+                  ))}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section className="card">
@@ -300,6 +357,9 @@ export default function App() {
         <div className="card-head">
           <h3>Agent activity</h3>
           <span className="chip mute">{entries.length} events</span>
+        </div>
+        <div className="row tight">
+          <button className="btn ghost" disabled={busy || !entries.length} onClick={exportReport}>Download audit report</button>
         </div>
         <ol className="timeline">
           {entries.map((e, i) => {

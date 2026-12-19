@@ -51,6 +51,10 @@ Screenshot the result. This answers tests 2, 3 (identity part) and 4 directly. `
 - Check the Rovo credit usage in Insights > Platform usage after a run (remote credit cost is undocumented).
 - 
 
+## After the five tests pass (needed for the submission, see docs/SUBMISSION.md)
+- `forge deploy -e production`, `forge install -e production`, then Developer console > Distribution > Sharing > installation link.
+  The Devpost rules require an installation link for judges.
+
 ## Decision gate
 - Tests 1 to 3 PASS: continue as planned.
 - Test 1 FAILS (no leak): the problem statement is gone. Stop and re-plan (about half a day).

@@ -4,7 +4,7 @@ A safety layer for Rovo agents in Jira Service Management: internal notes are ve
 need a human, and nothing leaves without a check. Codegeist 2026 entry (Business Teams, bonus: Best Agents).
 
 ## Status (16 Dec 2026)
-- Logic is tested offline: `npm test` runs 29 tests; `app.rovo` metadata is set. The panel builds with `cd static/panel && npm run build`.
+- Logic is tested offline: `npm test` runs 33 tests; `app.rovo` metadata is set. The panel builds with `cd static/panel && npm run build`.
 - **Not yet verified on a real site**: everything that talks to Jira, Rovo, Forms API and MCP. Run `docs/SPIKE.md`
   (Codespaces ready: `.devcontainer`) and `node scripts/probe.mjs HELP-1`.
 
@@ -16,7 +16,24 @@ need a human, and nothing leaves without a check. Codegeist 2026 entry (Business
 - Leak Scan (read-only): flags existing public comments that look like leaks.
 - Hash-chained audit log (HMAC-signed if `DESKSAFE_AUDIT_KEY` is set). Tamper-evident, not tamper-proof.
 - Live Check: on the real site, writes a test note as the app and as the user, reads it back, deletes it, and reports what Jira says (also tests Forms API and comment list).
+- Customer View: lists a request's comments the way the customer would meet them (visible, hidden, unknown) with any Leak Scan flags on the comment.
+- Audit report: one click downloads the request's audit history as JSON with the chain check result.
 - Safety Check: replays 8 attacks against the real code with a fake in-memory Jira.
+- Panel follows Jira's light and dark theme.
+
+## How it fits together
+```mermaid
+flowchart LR
+  A[Rovo agent or any MCP client] -->|actions: internal note, fields, draft, leak scan| B[DeskSafe actions]
+  B --> C[safeWrite: write, read back, delete if not internal]
+  C --> D[(Jira request: comments and properties)]
+  C --> E[Hash-chained audit log on the request]
+  F[Person in the issue panel] -->|Approve and send, as themselves| G[Reply Guard]
+  G -->|clean or acknowledged| D
+  F --> H[Leak Scan, Customer View, Live Check]
+  H --> D
+```
+Agents can only reach the left side. The only path to a public customer reply goes through a person and Reply Guard.
 
 ## Limits (we state these everywhere)
 - DeskSafe protects writes that go through its own tools. Another app or tool can bypass it.

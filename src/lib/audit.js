@@ -22,17 +22,25 @@ function digest(prev, body, key) {
 
 const envKey = () => (typeof process !== 'undefined' && process.env ? process.env.DESKSAFE_AUDIT_KEY : undefined);
 
+// Jira entity properties have no compare-and-set, so two writers can overwrite each other.
+// After each write we read the property back; if our entry is missing, another writer won, so we append again on top of theirs.
 export async function appendAudit(port, issueKey, entry, key = envKey()) {
-  const existing = (await port.getProperty(issueKey, AUDIT_PROPERTY)) || {};
-  const entries = Array.isArray(existing.entries) ? existing.entries : [];
-  let anchor = existing.anchor || 'GENESIS';
-  const prev = entries.length ? entries[entries.length - 1].hash : anchor;
-  const body = { ts: new Date().toISOString(), ...entry };
-  entries.push({ ...body, prev, hash: digest(prev, body, key) });
-  while (entries.length > AUDIT_MAX) {
-    anchor = entries.shift().hash; // the oldest retained entry now chains to the removed one
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const existing = (await port.getProperty(issueKey, AUDIT_PROPERTY)) || {};
+    const entries = Array.isArray(existing.entries) ? [...existing.entries] : [];
+    let anchor = existing.anchor || 'GENESIS';
+    const prev = entries.length ? entries[entries.length - 1].hash : anchor;
+    const body = { ts: new Date().toISOString(), ...entry };
+    const hash = digest(prev, body, key);
+    entries.push({ ...body, prev, hash });
+    while (entries.length > AUDIT_MAX) {
+      anchor = entries.shift().hash; // the oldest retained entry now chains to the removed one
+    }
+    await port.setProperty(issueKey, AUDIT_PROPERTY, { anchor, entries });
+    const check = await port.getProperty(issueKey, AUDIT_PROPERTY);
+    if (check && Array.isArray(check.entries) && check.entries.some((e) => e.hash === hash)) return true;
   }
-  await port.setProperty(issueKey, AUDIT_PROPERTY, { anchor, entries });
+  return false; // still lost after retries; the caller's write already happened, only the log line is missing
 }
 
 export function verifyChain(audit, key = envKey()) {

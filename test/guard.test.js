@@ -127,3 +127,24 @@ test('approve marks the draft sending, and restores pending if Jira fails', asyn
   await assert.rejects(approveDraft(p, { issueKey: 'HELP-7', actor: 'human' }), (e) => e.code === 'NO_PENDING_DRAFT');
   assert.equal(p.comments.size, 1);
 });
+
+test('audit append survives another writer overwriting the property', async () => {
+  const { appendAudit, verifyChain } = await import('../src/lib/audit.js');
+  const store = {};
+  let n = 0;
+  const port = {
+    getProperty: async () => store.v ?? null,
+    setProperty: async (_k, _p, v) => {
+      n++;
+      if (n === 1) {
+        // a rival writer lands first and our value is lost
+        const rs = {};
+        await appendAudit({ getProperty: async () => null, setProperty: async (_a, _b, x) => { rs.v = x; } }, 'HELP-1', { action: 'rival' });
+        store.v = rs.v;
+      } else store.v = v;
+    },
+  };
+  assert.equal(await appendAudit(port, 'HELP-1', { action: 'mine' }), true);
+  assert.deepEqual(store.v.entries.map((e) => e.action), ['rival', 'mine']);
+  assert.equal(verifyChain(store.v).ok, true);
+});

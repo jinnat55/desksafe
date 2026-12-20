@@ -4,7 +4,7 @@ A safety layer for Rovo agents in Jira Service Management: internal notes are ve
 need a human, and nothing leaves without a check. Codegeist 2026 entry (Business Teams, bonus: Best Agents).
 
 ## Status (16 Dec 2026)
-- Logic is tested offline: `npm test` runs 33 tests; `app.rovo` metadata is set. The panel builds with `cd static/panel && npm run build`.
+- Logic is tested offline: `npm test` runs 34 tests; `app.rovo` metadata is set. The panel builds with `cd static/panel && npm run build`.
 - **Not yet verified on a real site**: everything that talks to Jira, Rovo, Forms API and MCP. Run `docs/SPIKE.md`
   (Codespaces ready: `.devcontainer`) and `node scripts/probe.mjs HELP-1`.
 
@@ -38,6 +38,7 @@ Agents can only reach the left side. The only path to a public customer reply go
 ## Limits (we state these everywhere)
 - DeskSafe protects writes that go through its own tools. Another app or tool can bypass it.
 - A leaked comment is removed within seconds, but an email Jira already sent cannot be recalled.
+- Jira properties have no atomic compare-and-set. The audit log re-reads after each write and retries if another writer overwrote it. The 10-minute duplicate-note guard is not atomic, so two identical calls at the same instant could both write.
 - Rules catch common patterns, not every possible leak. "No findings" is not proof.
 
 ## Layout

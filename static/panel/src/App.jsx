@@ -1,6 +1,5 @@
 import Scene from './Scene.jsx';
 import Ico from './Ico.jsx';
-import './depth.css';
 import React, { useEffect, useState, useCallback } from 'react';
 import { call, getContext } from './api.js';
 

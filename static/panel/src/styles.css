@@ -110,10 +110,8 @@ html[data-color-mode='light'] .card { box-shadow: 0 1px 2px rgba(9,30,66,.12), 0
 html[data-color-mode='light'] .stat { background: #ffffff; box-shadow: 0 1px 2px rgba(9,30,66,.12); }
 html[data-color-mode='light'] textarea { background: #fff; box-shadow: none; }
 html[data-color-mode='light'] .btn { background: #fff; }
-html[data-color-mode='light'] .btn.primary { color: #fff; }
 html[data-color-mode='light'] .findings li, html[data-color-mode='light'] .cv { background: #f8fafd; }
 html[data-color-mode='light'] .chip { background: #f1f4f9; }
-html[data-color-mode='light'] .btn.primary { background: linear-gradient(180deg, #3b82f6, #1f6feb); border: none; color: #fff; }
 html[data-color-mode='light'] .chip.warn { color: #7a4d00; border-color: rgba(138,90,0,.45); background: #fff4d6; }
 html[data-color-mode='light'] .chip.safe { color: #0a6b4b; background: #e3f7ee; }
 html[data-color-mode='light'] .cv-flag.warn, html[data-color-mode='light'] .findings li.warn { color: #7a4d00; }

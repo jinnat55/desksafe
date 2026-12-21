@@ -19,7 +19,7 @@ need a human, and nothing leaves without a check. Codegeist 2026 entry (Business
 - Customer View: lists a request's comments the way the customer would meet them (visible, hidden, unknown) with any Leak Scan flags on the comment.
 - Audit report: one click downloads the request's audit history as JSON with the chain check result.
 - Safety Check: replays 8 attacks against the real code with a fake in-memory Jira.
-- Panel follows Jira's light and dark theme. It has four tabs (Overview, Customer, Checks, Activity) and a 3D Leak Shield scene made with CSS only (no WebGL), which sways, follows the pointer and respects reduced-motion.
+- Panel follows Jira's light and dark theme. It has four tabs (Overview, Customer, Checks, Activity) and a 3D Leak Shield scene made with CSS only (violet palette by default; `ocean` and `gold` palettes are in `depth.css`) (no WebGL), which sways, follows the pointer and respects reduced-motion.
 
 ## How it fits together
 ```mermaid

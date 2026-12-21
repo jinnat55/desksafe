@@ -1,5 +1,5 @@
 // Forge entry points: Rovo actions (also exposed through rovo:mcp) and the panel resolver.
-import Resolver from '@forge/resolver';
+import * as resolverModule from '@forge/resolver';
 import { makePort } from './lib/jiraPort.js';
 import {
   SafeWriteError,
@@ -59,6 +59,7 @@ export const draftCustomerReplyAction = wrap((p, ctx) =>
 export const scanForLeaksAction = wrap((p, ctx) => leakScan(makePort('app', cloudIdOf(ctx)), p));
 
 // ---- Panel resolver (runs as the signed-in agent for approvals) ----
+const Resolver = [resolverModule.default, resolverModule.default?.default].find((x) => typeof x === 'function');
 const resolver = new Resolver();
 
 resolver.define('getState', async ({ payload, context }) => {

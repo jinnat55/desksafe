@@ -1,3 +1,6 @@
+import Scene from './Scene.jsx';
+import Ico from './Ico.jsx';
+import './depth.css';
 import React, { useEffect, useState, useCallback } from 'react';
 import { call, getContext } from './api.js';
 
@@ -24,51 +27,22 @@ function Icon({ name }) {
   );
 }
 
-function Shield({ ok }) {
-  const c1 = ok ? '#8CFAD2' : '#FFB0B0';
-  const c2 = ok ? '#14B27D' : '#E04848';
-  const c3 = ok ? '#0A5E45' : '#7A1F1F';
+function Stat({ value, label, tone, icon }) {
   return (
-    <div className={`shield ${ok ? 'ok' : 'bad'}`} aria-hidden="true">
-      <div className="shield-glow" />
-      <div className="shield-ring" />
-      <svg viewBox="0 0 96 112" width="88" height="102">
-        <defs>
-          <linearGradient id="sg-face" x1="0.1" y1="0" x2="0.9" y2="1">
-            <stop offset="0" stopColor={c1} />
-            <stop offset="0.55" stopColor={c2} />
-            <stop offset="1" stopColor={c3} />
-          </linearGradient>
-          <linearGradient id="sg-rim" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.9" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0.05" />
-          </linearGradient>
-          <radialGradient id="sg-spec" cx="0.3" cy="0.2" r="0.6">
-            <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
-            <stop offset="1" stopColor="#fff" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <ellipse cx="48" cy="106" rx="26" ry="4.5" fill="#000" opacity="0.35" />
-        <path d="M48 6 12 19v34c0 26 16 44 36 52 20-8 36-26 36-52V19L48 6z" fill={c3} transform="translate(0 3)" />
-        <path d="M48 6 12 19v34c0 26 16 44 36 52 20-8 36-26 36-52V19L48 6z" fill="url(#sg-face)" />
-        <path d="M48 6 12 19v34c0 26 16 44 36 52V6z" fill="rgba(255,255,255,.12)" />
-        <path d="M48 6 12 19v34c0 26 16 44 36 52 20-8 36-26 36-52V19L48 6z" fill="none" stroke="url(#sg-rim)" strokeWidth="2" />
-        <path d="M48 6 12 19v34c0 26 16 44 36 52 20-8 36-26 36-52V19L48 6z" fill="url(#sg-spec)" />
-        <path d={ok ? 'M32 54l11 11 22-25' : 'M35 38l26 26M61 38 35 64'} fill="none" stroke="#000" strokeOpacity="0.25" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 2)" />
-        <path d={ok ? 'M32 54l11 11 22-25' : 'M35 38l26 26M61 38 35 64'} fill="none" stroke="#fff" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    </div>
-  );
-}
-
-function Stat({ value, label, tone }) {
-  return (
-    <div className={`stat ${tone || ''}`}>
+    <div className={`stat ${tone || ''}`} role="listitem">
+      <div className="ico"><Ico n={icon} size={17} /></div>
       <div className="stat-n">{value}</div>
       <div className="stat-l">{label}</div>
     </div>
   );
 }
+
+const TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'customer', label: 'Customer', aria: 'Customer view' },
+  { id: 'checks', label: 'Checks' },
+  { id: 'activity', label: 'Activity' },
+];
 
 const ago = (iso) => {
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -87,6 +61,7 @@ export default function App() {
   const [chain, setChain] = useState(null);
   const [live, setLive] = useState(null);
   const [cv, setCv] = useState(null);
+  const [tab, setTab] = useState('overview');
   const [testReq, setTestReq] = useState(false);
   const [msg, setMsg] = useState(null);
 
@@ -157,6 +132,12 @@ export default function App() {
     }
   };
 
+  const onTabKey = (e) => {
+    const i = TABS.findIndex((t) => t.id === tab);
+    const next = e.key === 'ArrowRight' ? TABS[(i + 1) % TABS.length] : e.key === 'ArrowLeft' ? TABS[(i + TABS.length - 1) % TABS.length] : null;
+    if (next) { e.preventDefault(); setTab(next.id); document.getElementById(`tab-${next.id}`)?.focus(); }
+  };
+
   if (!state) return <div className="card skeleton">Loading DeskSafe…</div>;
 
   const entries = [...state.audit].reverse();
@@ -167,9 +148,22 @@ export default function App() {
 
   return (
     <div className="wrap">
-      <section className={`card hero ${safe ? '' : 'alert'}`}>
-        <Shield ok={safe} />
-        <div className="hero-text">
+      <div className="tabs" role="tablist" aria-label="DeskSafe sections" onKeyDown={onTabKey}>
+        {TABS.map((t) => (
+          <button key={t.id} id={`tab-${t.id}`} role="tab" aria-selected={tab === t.id} aria-controls={`pane-${t.id}`} aria-label={t.aria || t.label}
+            tabIndex={tab === t.id ? 0 : -1} className="tab" onClick={() => setTab(t.id)}>
+            {t.label}
+            {t.id === 'overview' && pending && <span className="dot-warn" title="A reply is waiting for you" />}
+            {t.id === 'activity' && <span className="n">{entries.length}</span>}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'overview' && (
+        <div className="pane" role="tabpanel" id="pane-overview" aria-labelledby="tab-overview">
+      <section className={`card hero3 ${safe ? '' : 'alert'}`}>
+        <Scene ok={safe} pills={['Read-back', 'Reply Guard', 'Audit log']} />
+        <div className="hero-copy">
           <div className="eyebrow">Leak Shield</div>
           <h2>{safe ? 'Nothing from the agent has reached the customer' : 'An agent write was blocked'}</h2>
           <p>
@@ -180,15 +174,15 @@ export default function App() {
       </section>
 
       <div className="stats" role="list" aria-label="Summary">
-        <Stat value={notes.filter((e) => e.ok).length} label="Verified internal" tone="safe" />
-        <Stat value={failures.length} label="Blocked" tone={failures.length ? 'bad' : ''} />
-        <Stat value={pending ? 1 : 0} label="Awaiting you" tone={pending ? 'warn' : ''} />
-        <Stat value={entries.length} label="Audit entries" />
+        <Stat icon="check" value={notes.filter((e) => e.ok).length} label="Verified internal" tone="safe" />
+        <Stat icon="block" value={failures.length} label="Blocked" tone={failures.length ? 'bad' : ''} />
+        <Stat icon="pen" value={pending ? 1 : 0} label="Awaiting you" tone={pending ? 'warn' : ''} />
+        <Stat icon="list" value={entries.length} label="Audit entries" />
       </div>
 
       <section className="card">
         <div className="card-head">
-          <h3>Customer reply</h3>
+          <div className="ttl"><span className="badge"><Ico n="pen" /></span><h3>Customer reply</h3></div>
           <span className={`chip ${pending ? 'warn' : 'mute'}`}>{pending ? 'Waiting for your approval' : 'No draft'}</span>
         </div>
         {pending ? (
@@ -224,9 +218,14 @@ export default function App() {
         {msg && <div className={`toast ${msg.kind}`} role="status">{msg.text}</div>}
       </section>
 
+        </div>
+      )}
+
+      {tab === 'customer' && (
+        <div className="pane" role="tabpanel" id="pane-customer" aria-labelledby="tab-customer">
       <section className="card">
         <div className="card-head">
-          <h3>Customer view</h3>
+          <div className="ttl"><span className="badge"><Ico n="eye" /></span><h3>Customer view</h3></div>
           <span className="chip mute">read-only</span>
         </div>
         <p className="hint">Shows each comment on this request the way the customer would meet it: visible to them, hidden from them, or unknown. Anything Leak Scan flags is marked on the comment itself.</p>
@@ -260,9 +259,14 @@ export default function App() {
         )}
       </section>
 
+        </div>
+      )}
+
+      {tab === 'checks' && (
+        <div className="pane" role="tabpanel" id="pane-checks" aria-labelledby="tab-checks">
       <section className="card">
         <div className="card-head">
-          <h3>Leak Scan</h3>
+          <div className="ttl"><span className="badge"><Ico n="search" /></span><h3>Leak Scan</h3></div>
           <span className="chip mute">read-only</span>
         </div>
         <p className="hint">Checks this request's existing public comments for internal ticket keys, internal links, secrets, or text copied from an internal note.</p>
@@ -298,7 +302,7 @@ export default function App() {
 
       <section className="card">
         <div className="card-head">
-          <h3>Live Check</h3>
+          <div className="ttl"><span className="badge"><Ico n="bolt" /></span><h3>Live Check</h3></div>
           <span className="chip safe">real Jira</span>
         </div>
         <p className="hint">Asks this Jira site the key question for real: does it keep a note internal when DeskSafe writes it? It writes a test note as the app and as you, reads each back, and deletes it. Use a test request.</p>
@@ -331,7 +335,7 @@ export default function App() {
 
       <section className="card">
         <div className="card-head">
-          <h3>Safety Check</h3>
+          <div className="ttl"><span className="badge"><Ico n="flask" /></span><h3>Safety Check</h3></div>
           <span className="chip warn">simulated: fake Jira</span>
         </div>
         <p className="hint">Replays 8 attacks against DeskSafe's own code with a fake in-memory Jira, so it shows what DeskSafe's rules do, not what your Jira does. No customer data is touched.</p>
@@ -353,9 +357,14 @@ export default function App() {
         )}
       </section>
 
+        </div>
+      )}
+
+      {tab === 'activity' && (
+        <div className="pane" role="tabpanel" id="pane-activity" aria-labelledby="tab-activity">
       <section className="card">
         <div className="card-head">
-          <h3>Agent activity</h3>
+          <div className="ttl"><span className="badge"><Ico n="clock" /></span><h3>Agent activity</h3></div>
           <span className="chip mute">{entries.length} events</span>
         </div>
         <div className="row tight">
@@ -385,6 +394,9 @@ export default function App() {
           {!entries.length && <li className="ev mute"><div className="ev-sub">No agent activity yet.</div></li>}
         </ol>
       </section>
+        </div>
+      )}
+
     </div>
   );
 }

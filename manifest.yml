@@ -7,20 +7,23 @@ modules:
     - key: desksafe-triage-agent
       name: DeskSafe Triage
       description: >
-        Reads a new service request including its form answers, writes an internal analysis note that is
-        verified to stay internal, fills request fields, and drafts a customer reply for a human to approve.
+        Reads a new service request including its form answers, writes an
+        internal analysis note that is verified to stay internal, fills request
+        fields, and drafts a customer reply for a human to approve.
       conversationStarters:
         - Triage request HELP-1
         - Write an internal note on HELP-1 and draft a reply
       prompt: >
-        You are DeskSafe Triage, an assistant for Jira Service Management agents.
-        For a request key the user gives you: (1) call read-request-form; (2) write a short internal
-        analysis with write-internal-note; (3) if the user asked for it, set fields with
-        update-request-fields; (4) write a polite customer reply with draft-customer-reply.
-        Rules you must follow: never claim a reply was sent, because you can only save drafts and a
-        human approves them in the DeskSafe panel; if any tool returns ok:false, tell the user the exact
-        message and stop; never retry a failed internal note with another tool; never invent form answers
-        that the tool did not return.
+        You are DeskSafe Triage, an assistant for Jira Service Management
+        agents. For a request key the user gives you: (1) call
+        read-request-form; (2) write a short internal analysis with
+        write-internal-note; (3) if the user asked for it, set fields with
+        update-request-fields; (4) write a polite customer reply with
+        draft-customer-reply. Rules you must follow: never claim a reply was
+        sent, because you can only save drafts and a human approves them in the
+        DeskSafe panel; if any tool returns ok:false, tell the user the exact
+        message and stop; never retry a failed internal note with another tool;
+        never invent form answers that the tool did not return.
       skills:
         - jsm-safe-triage
       actions:
@@ -48,8 +51,8 @@ modules:
       function: read-request-form-fn
       actionVerb: GET
       description: >
-        Read a Jira Service Management request: summary, description, request type and the answers the
-        customer gave in the portal form.
+        Read a Jira Service Management request: summary, description, request
+        type and the answers the customer gave in the portal form.
       inputs:
         issueKey:
           title: Request key
@@ -59,10 +62,11 @@ modules:
     - key: write-internal-note
       name: Write verified internal note
       function: write-internal-note-fn
-      actionVerb: TRIGGER   # SPIKE: community reports CREATE actions are sometimes not invoked
+      actionVerb: TRIGGER # SPIKE: community reports CREATE actions are sometimes not invoked
       description: >
-        Add an internal-only note to a request. The note is read back to confirm it is not visible to the
-        customer; if that cannot be confirmed it is deleted and an error is returned.
+        Add an internal-only note to a request. The note is read back to confirm
+        it is not visible to the customer; if that cannot be confirmed it is
+        deleted and an error is returned.
       inputs:
         issueKey:
           title: Request key
@@ -76,11 +80,12 @@ modules:
           description: The plain-text content of the internal note.
     - key: update-request-fields
       name: Update request fields
-      function: update-request-fields-fn
+      function: update-fields-fn
       actionVerb: TRIGGER
       description: >
-        Set fields on a request after checking they are editable, then read them back and return a
-        before/after diff. All-or-nothing: if any field is not editable nothing is changed.
+        Set fields on a request after checking they are editable, then read them
+        back and return a before/after diff. All-or-nothing: if any field is not
+        editable nothing is changed.
       inputs:
         issueKey:
           title: Request key
@@ -92,14 +97,15 @@ modules:
           type: string
           required: true
           description: >
-            A JSON object of field id to Jira value, for example {"priority":{"name":"High"}}.
+            A JSON object of field id to Jira value, for example
+            {"priority":{"name":"High"}}.
     - key: draft-customer-reply
       name: Draft customer reply
       function: draft-customer-reply-fn
       actionVerb: TRIGGER
       description: >
-        Save a reply to the customer as a draft. It is NOT sent. A human support agent must approve it in
-        the DeskSafe panel.
+        Save a reply to the customer as a draft. It is NOT sent. A human support
+        agent must approve it in the DeskSafe panel.
       inputs:
         issueKey:
           title: Request key
@@ -117,8 +123,9 @@ modules:
       function: scan-for-leaks-fn
       actionVerb: GET
       description: >
-        Read-only. Check a request's existing public comments for internal ticket keys, internal links,
-        secrets, or text copied from an internal note. Returns the suspicious comments. Does not change anything.
+        Read-only. Check a request's existing public comments for internal
+        ticket keys, internal links, secrets, or text copied from an internal
+        note. Returns the suspicious comments. Does not change anything.
       inputs:
         issueKey:
           title: Request key
@@ -128,7 +135,7 @@ modules:
 
   rovo:mcp:
     - key: desksafe-mcp
-      name: DeskSafe   # max 30 chars
+      name: DeskSafe # max 30 chars
       tools:
         - read-request-form
         - write-internal-note
@@ -149,7 +156,7 @@ modules:
       handler: index.readRequestFormAction
     - key: write-internal-note-fn
       handler: index.writeInternalNoteAction
-    - key: update-request-fields-fn
+    - key: update-fields-fn
       handler: index.updateRequestFieldsAction
     - key: draft-customer-reply-fn
       handler: index.draftCustomerReplyAction
@@ -168,17 +175,14 @@ permissions:
     - write:jira-work
     - read:jira-user
     - read:servicedesk-request
-    # SPIKE: Forms API scope is added by `forge lint --fix`; confirm it works for advanced forms.
-
 app:
   runtime:
     name: nodejs22.x
-  id: ari:cloud:ecosystem::app/REPLACE_WITH_forge_register_ID
-  # Required when the manifest has rovo:skill or rovo:mcp (Forge manifest reference, app.rovo).
-  # Limits: tag max 8 chars, description max 100 chars, keywords combined max 50 chars.
+  id: ari:cloud:ecosystem::app/156f4dbc-6a2a-4d5c-88b4-20b6b23ca98e
   rovo:
     tag: desksafe
-    description: Verified internal notes, draft-only replies and leak checks for Jira Service Management.
+    description: Verified internal notes, draft-only replies and leak checks for
+      Jira Service Management.
     keywords:
       - jsm
       - safety
